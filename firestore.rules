@@ -1,0 +1,300 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Replace admin@example.com with the bootstrap admin email before deploying the rules,
+    // or grant admin rights by creating a document in /admins/{uid}.
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'admin@example.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidRegion(regionId) {
+      return regionId in ['tashkent', 'samarkand', 'bukhara', 'fergana', 'andijan', 'namangan', 'nukus', 'tashkent_region', 'sirdarya', 'jizzakh', 'kashkadarya', 'surkhandarya', 'navoi', 'khorezm'];
+    }
+
+    function isValidCategory(category) {
+      return category in ['traffic', 'public_order', 'theft', 'road_hazard', 'fire_emergency', 'lighting', 'other'];
+    }
+
+    function isValidSeverity(severity) {
+      return severity in ['low', 'medium', 'high'];
+    }
+
+    function isValidIncidentStatus(status) {
+      return status in ['new', 'in_progress', 'resolved', 'dismissed'];
+    }
+
+    function isValidPatrolStatus(status) {
+      return status in ['available', 'en_route', 'on_scene', 'reserve'];
+    }
+
+    function isValidDispatchStatus(status) {
+      return status in ['sent', 'acknowledged', 'completed'];
+    }
+
+    function isValidUserRole(role) {
+      return role in ['citizen', 'officer', 'call_center'];
+    }
+
+    function isValidUzbekistanCoord(lat, lng) {
+      return lat is number && lng is number && lat >= 37.0 && lat <= 45.7 && lng >= 55.8 && lng <= 73.3;
+    }
+
+    function isValidIncident(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'category', 'severity', 'status',
+          'regionId', 'address', 'description', 'lat', 'lng',
+          'anonymous', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'category', 'severity', 'status',
+          'regionId', 'address', 'description', 'lat', 'lng',
+          'anonymous', 'photoUrl', 'reporterUid', 'assignedPatrolId',
+          'estimatedEtaMinutes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() >= 4 && data.title.size() <= 140 &&
+        isValidCategory(data.category) &&
+        isValidSeverity(data.severity) &&
+        isValidIncidentStatus(data.status) &&
+        isValidRegion(data.regionId) &&
+        data.address is string && data.address.size() >= 3 && data.address.size() <= 200 &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 1200 &&
+        isValidUzbekistanCoord(data.lat, data.lng) &&
+        data.anonymous is bool &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 300 && data.photoUrl.matches('^(/api/uploads/[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)|https://.+)$'))) &&
+        (!('reporterUid' in data) || data.reporterUid == null || (data.reporterUid is string && data.reporterUid.size() <= 128)) &&
+        (!('assignedPatrolId' in data) || (data.assignedPatrolId is string && data.assignedPatrolId.size() <= 40 && isValidId(data.assignedPatrolId))) &&
+        (!('estimatedEtaMinutes' in data) || (data.estimatedEtaMinutes is number && data.estimatedEtaMinutes >= 1 && data.estimatedEtaMinutes <= 240)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateContact(data) {
+      return data.keys().hasAll(['reporterContact', 'createdAt']) &&
+        data.keys().hasOnly(['reporterContact', 'reporterUid', 'createdAt']) &&
+        data.reporterContact is string && data.reporterContact.size() >= 5 && data.reporterContact.size() <= 160 &&
+        (!('reporterUid' in data) || data.reporterUid == null || (data.reporterUid is string && data.reporterUid.size() <= 128)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPatrol(data) {
+      return data.keys().hasAll([
+          'id', 'callsign', 'type', 'regionId', 'district',
+          'status', 'lat', 'lng', 'officersCount', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'callsign', 'type', 'regionId', 'district',
+          'status', 'lat', 'lng', 'officersCount', 'assignedIncidentId', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.callsign is string && data.callsign.size() >= 3 && data.callsign.size() <= 60 &&
+        data.type in ['car', 'foot', 'traffic'] &&
+        isValidRegion(data.regionId) &&
+        data.district is string && data.district.size() >= 3 && data.district.size() <= 120 &&
+        isValidPatrolStatus(data.status) &&
+        isValidUzbekistanCoord(data.lat, data.lng) &&
+        data.officersCount is number && data.officersCount >= 1 && data.officersCount <= 10 &&
+        (!('assignedIncidentId' in data) || (data.assignedIncidentId is string && isValidId(data.assignedIncidentId))) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAlert(data) {
+      return data.keys().hasAll(['id', 'regionId', 'severity', 'title', 'message', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'regionId', 'severity', 'title', 'message', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidRegion(data.regionId) &&
+        isValidSeverity(data.severity) &&
+        data.title is string && data.title.size() >= 4 && data.title.size() <= 160 &&
+        data.message is string && data.message.size() >= 6 && data.message.size() <= 600 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'regionId', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'role', 'regionId', 'callsign', 'updatedAt']) &&
+        data.uid is string && data.uid.size() >= 3 && data.uid.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100 &&
+        isValidUserRole(data.role) &&
+        isValidRegion(data.regionId) &&
+        (!('callsign' in data) || (data.callsign is string && data.callsign.size() <= 60)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDispatchOrder(data) {
+      return data.keys().hasAll([
+          'id', 'incidentId', 'regionId', 'targetCallsign', 'message',
+          'priority', 'status', 'lat', 'lng', 'address', 'createdByName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'incidentId', 'regionId', 'targetCallsign', 'message',
+          'priority', 'status', 'lat', 'lng', 'address', 'createdByName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.incidentId) &&
+        isValidRegion(data.regionId) &&
+        data.targetCallsign is string && data.targetCallsign.size() >= 2 && data.targetCallsign.size() <= 60 &&
+        data.message is string && data.message.size() >= 4 && data.message.size() <= 600 &&
+        isValidSeverity(data.priority) &&
+        isValidDispatchStatus(data.status) &&
+        isValidUzbekistanCoord(data.lat, data.lng) &&
+        data.address is string && data.address.size() >= 3 && data.address.size() <= 200 &&
+        data.createdByName is string && data.createdByName.size() >= 2 && data.createdByName.size() <= 100 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /incidents/{incidentId} {
+      allow get: if isValidId(incidentId);
+      allow list: if resource.data.status in ['new', 'in_progress', 'resolved', 'dismissed'];
+
+      allow create: if isValidId(incidentId) &&
+        isValidIncident(incoming()) &&
+        incoming().id == incidentId &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (!('assignedPatrolId' in incoming())) &&
+        (!('estimatedEtaMinutes' in incoming())) &&
+        (!('reporterUid' in incoming()) || incoming().reporterUid == null || (isSignedIn() && incoming().reporterUid == request.auth.uid));
+
+      allow update: if isValidId(incidentId) &&
+        isValidIncident(incoming()) &&
+        isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'assignedPatrolId', 'estimatedEtaMinutes', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(incidentId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(incidentId) && isValidId(docId) && isAdmin();
+        allow list: if false;
+        allow create: if isValidId(incidentId) &&
+          docId == 'contact' &&
+          isValidPrivateContact(incoming()) &&
+          incoming().createdAt == request.time &&
+          (!('reporterUid' in incoming()) || incoming().reporterUid == null || (isSignedIn() && incoming().reporterUid == request.auth.uid)) &&
+          existsAfter(/databases/$(database)/documents/incidents/$(incidentId));
+        allow update: if false;
+        allow delete: if isValidId(incidentId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    match /patrols/{patrolId} {
+      allow get: if isValidId(patrolId);
+      allow list: if resource.data.status in ['available', 'en_route', 'on_scene', 'reserve'];
+
+      allow create: if isValidId(patrolId) &&
+        isAdmin() &&
+        isValidPatrol(incoming()) &&
+        incoming().id == patrolId &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(patrolId) &&
+        isValidPatrol(incoming()) &&
+        isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'assignedIncidentId', 'lat', 'lng', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(patrolId) && isAdmin();
+    }
+
+    match /alerts/{alertId} {
+      allow get: if isValidId(alertId);
+      allow list: if resource.data.severity in ['low', 'medium', 'high'];
+
+      allow create: if isValidId(alertId) &&
+        isAdmin() &&
+        isValidAlert(incoming()) &&
+        incoming().id == alertId &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(alertId) && isAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+        isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'role', 'regionId', 'callsign', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    match /dispatches/{dispatchId} {
+      allow get: if isValidId(dispatchId);
+      allow list: if resource.data.status in ['sent', 'acknowledged', 'completed'];
+
+      allow create: if isValidId(dispatchId) &&
+        isAdmin() &&
+        isValidDispatchOrder(incoming()) &&
+        incoming().id == dispatchId &&
+        incoming().status == 'sent' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(dispatchId) &&
+        isAdmin() &&
+        isValidDispatchOrder(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isValidId(dispatchId) && isAdmin();
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "SafeMap AI — безопасность Узбекистана",
+  "short_name": "SafeMap AI",
+  "description": "Карта безопасности, SOS 102, безопасный маршрут и ИИ-прогноз рисков для граждан, офицеров и кол-центра.",
+  "lang": "ru",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#060D1C",
+  "theme_color": "#060D1C",
+  "categories": ["navigation", "utilities", "government"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "SOS 102", "short_name": "SOS", "url": "/?action=sos", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Сообщить о происшествии", "short_name": "Сообщить", "url": "/?action=report", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

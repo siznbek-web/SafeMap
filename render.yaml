@@ -1,0 +1,22 @@
+# Render Blueprint: one free Node web service (Express + WebSocket + built React app).
+services:
+  - type: web
+    name: safemap-ai
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/state
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: VITE_GOOGLE_MAPS_API_KEY
+        sync: false
+      - key: ADMIN_API_TOKEN
+        generateValue: true
+      - key: STAFF_ACCESS_CODE
+        sync: false
+      - key: VITE_ADMIN_EMAIL
+        sync: false

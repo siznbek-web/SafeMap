@@ -1,0 +1,386 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope Variable", "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Unbounded Variable", "Unbounded", "Manrope Variable", -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  --frost-ink: #0f1d32;
+  --frost-muted: #52647c;
+  --frost-cobalt: #1a4fd6;
+  --frost-cobalt-dark: #143ea8;
+  --frost-pine: #0f7659;
+  --frost-crimson: #c81e3a;
+  --frost-gold: #c98f2e;
+  --frost-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    font-family: var(--font-sans);
+    color: var(--frost-ink);
+    background-color: #eaf1f8;
+  }
+
+  body {
+    background:
+      radial-gradient(1100px 620px at 8% -6%, rgba(196, 220, 248, 0.72), transparent 62%),
+      radial-gradient(960px 580px at 94% 2%, rgba(210, 238, 229, 0.56), transparent 60%),
+      radial-gradient(900px 560px at 52% 104%, rgba(246, 235, 220, 0.58), transparent 64%),
+      linear-gradient(148deg, #eff5fc 0%, #e6eff8 46%, #f2f4f7 76%, #f6f1ea 100%);
+    background-attachment: fixed;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    outline-offset: 2px;
+  }
+
+  :focus-visible {
+    outline: 2px solid #1a4fd6;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Eye-friendly atmospheric canvas wrapper */
+.frost-canvas {
+  background:
+    radial-gradient(1080px 580px at 6% 0%, rgba(190, 217, 247, 0.58), transparent 60%),
+    radial-gradient(920px 520px at 96% 4%, rgba(203, 234, 224, 0.48), transparent 58%),
+    radial-gradient(960px 560px at 48% 100%, rgba(248, 234, 216, 0.52), transparent 64%),
+    linear-gradient(145deg, #eef4fb 0%, #e4eef7 48%, #f1f3f6 78%, #f6f1e9 100%);
+}
+
+/* Frosted elevated glass surfaces */
+.frost-header {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(15, 29, 50, 0.08);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7), 0 8px 24px -18px rgba(15, 29, 50, 0.16);
+}
+
+.frost-card {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 0 0 1px rgba(15, 29, 50, 0.07),
+    0 12px 32px -18px rgba(15, 29, 50, 0.2),
+    0 2px 6px rgba(15, 29, 50, 0.04);
+}
+
+.frost-rail {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-color: rgba(15, 29, 50, 0.09);
+}
+
+.frost-panel-soft {
+  background: rgba(244, 248, 253, 0.76);
+  border: 1px solid rgba(15, 29, 50, 0.07);
+}
+
+/* Tactile press & smooth hover micro-interactions */
+.btn-tactile {
+  position: relative;
+  transition:
+    transform 160ms var(--frost-ease),
+    box-shadow 180ms var(--frost-ease),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+  will-change: transform;
+}
+
+.btn-tactile:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: translateY(0.5px) scale(0.972);
+  transition-duration: 75ms;
+}
+
+.btn-primary-frost {
+  background: linear-gradient(135deg, #1d56e0 0%, #1644b8 100%);
+  color: #ffffff;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.22) inset,
+    0 8px 20px -10px rgba(26, 79, 214, 0.62);
+}
+
+.btn-primary-frost:hover:not(:disabled) {
+  background: linear-gradient(135deg, #1f5df0 0%, #1849c7 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.26) inset,
+    0 12px 24px -10px rgba(26, 79, 214, 0.72);
+}
+
+.btn-festive-pine {
+  background: linear-gradient(135deg, #118264 0%, #0d6a50 100%);
+  color: #ffffff;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.22) inset,
+    0 8px 18px -10px rgba(15, 118, 89, 0.58);
+}
+
+.btn-festive-pine:hover:not(:disabled) {
+  background: linear-gradient(135deg, #13916f 0%, #0f7659 100%);
+}
+
+/* Smooth view, modal, and toast transitions */
+@keyframes viewFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes navIndicatorSlide {
+  from {
+    opacity: 0;
+    transform: scaleX(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+.view-enter {
+  animation: viewFadeSlide 280ms var(--frost-ease) both;
+}
+
+.modal-enter {
+  animation: modalPop 230ms var(--frost-ease) both;
+}
+
+.toast-enter {
+  animation: toastSlideIn 240ms var(--frost-ease) both;
+}
+
+.nav-indicator {
+  animation: navIndicatorSlide 220ms var(--frost-ease) both;
+  transform-origin: center;
+}
+
+/* Subtle New Year ambient snowfall (compositor-only transform + opacity) */
+@keyframes snowDrift {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--flake-opacity, 0.55);
+  }
+  85% {
+    opacity: var(--flake-opacity, 0.55);
+  }
+  100% {
+    transform: translate3d(var(--flake-drift, 28px), 106vh, 0) rotate(140deg);
+    opacity: 0;
+  }
+}
+
+.snow-flake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, rgba(219, 234, 254, 0.9) 100%);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+  animation-name: snowDrift;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow-overlay {
+    display: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  header,
+  .no-print,
+  .snow-overlay {
+    display: none !important;
+  }
+
+  body,
+  html,
+  #root,
+  .frost-canvas {
+    background: #ffffff !important;
+    height: auto !important;
+  }
+
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+}
+
+
+/* =====================================================================
+   SafeMap AI identity: "Tashkent night" + Registan turquoise
+   ===================================================================== */
+:root {
+  --sm-night: #08142B;
+  --sm-night-2: #0D1E3D;
+  --sm-signal: #2F6BFF;
+  --sm-cobalt: #1A4FD6;
+  --sm-turquoise: #16B5A3;
+  --sm-turquoise-deep: #0E8F80;
+  --sm-siren: #E5384A;
+  --sm-paper: #F3F6FA;
+}
+
+.font-display { font-family: var(--font-display); }
+
+/* Display face only for page titles; card headings stay in Manrope for density. */
+h1 { font-family: var(--font-display); font-weight: 600 !important; letter-spacing: -0.015em; }
+
+.skip-link {
+  position: absolute; left: 12px; top: -48px; z-index: 100;
+  background: #fff; color: var(--sm-night); padding: 10px 14px; border-radius: 10px;
+  font-weight: 700; transition: top 120ms ease;
+}
+.skip-link:focus { top: 12px; }
+
+/* ---------- Landing ---------- */
+.lp-root { background: var(--sm-paper); color: var(--sm-night); }
+.lp-night {
+  background:
+    radial-gradient(900px 520px at 78% 30%, rgba(47, 107, 255, 0.22), transparent 62%),
+    radial-gradient(700px 420px at 8% 110%, rgba(22, 181, 163, 0.14), transparent 60%),
+    var(--sm-night);
+}
+/* Girih-like star lattice, a nod to Samarkand tilework; very low contrast. */
+.lp-ornament {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%2393B4FF' stroke-opacity='0.07' stroke-width='1'%3E%3Cpath d='M36 6l9 21 21 9-21 9-9 21-9-21-21-9 21-9z'/%3E%3Cpath d='M36 22l5 9 9 5-9 5-5 9-5-9-9-5 9-5z'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
+}
+.lp-sos-pill { background: var(--sm-siren); color: #fff; box-shadow: 0 6px 18px -6px rgba(229, 56, 74, 0.7); }
+.lp-sos-pill:hover { background: #F04A5B; }
+
+.lp-demo-btn { transition: transform 160ms var(--frost-ease), background-color 160ms ease, box-shadow 160ms ease; }
+.lp-demo-btn:active { transform: scale(0.97); }
+.lp-demo-primary { background: #fff; color: var(--sm-night); box-shadow: 0 10px 30px -12px rgba(47, 107, 255, 0.8); }
+.lp-demo-primary:hover { background: #EAF0FF; }
+.lp-demo-ghost { background: rgba(255,255,255,0.06); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.16); }
+.lp-demo-ghost:hover { background: rgba(255,255,255,0.12); }
+
+.lp-board {
+  background: linear-gradient(180deg, rgba(19, 37, 70, 0.85), rgba(10, 24, 50, 0.85));
+  box-shadow: inset 0 0 0 1px rgba(148, 178, 230, 0.14), 0 40px 80px -40px rgba(0, 0, 0, 0.8);
+}
+.lp-link { stroke: rgba(122, 162, 255, 0.22); stroke-width: 1; stroke-dasharray: 2 5; }
+.lp-link-active { stroke: rgba(255, 110, 128, 0.55); stroke-dasharray: 5 6; animation: lp-flow 1.6s linear infinite; }
+@keyframes lp-flow { to { stroke-dashoffset: -22; } }
+.lp-ping { fill: none; stroke: #FF5468; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: lp-ping 2.2s var(--frost-ease) infinite; }
+@keyframes lp-ping { 0% { opacity: 0.9; transform: scale(0.5); } 100% { opacity: 0; transform: scale(1.8); } }
+.lp-label { fill: #C9D6EB; font-size: 12.5px; font-family: var(--font-sans); paint-order: stroke; stroke: #0B1A36; stroke-width: 4px; stroke-linejoin: round; }
+.lp-live-dot { width: 8px; height: 8px; border-radius: 999px; background: #5FE3D2; box-shadow: 0 0 0 0 rgba(95, 227, 210, 0.6); animation: lp-live 2s ease-out infinite; }
+@keyframes lp-live { 0% { box-shadow: 0 0 0 0 rgba(95,227,210,0.6); } 100% { box-shadow: 0 0 0 10px rgba(95,227,210,0); } }
+
+.lp-steps { counter-reset: step; }
+.lp-step-num {
+  display: inline-flex; width: 40px; height: 40px; align-items: center; justify-content: center;
+  border-radius: 12px; background: var(--sm-night); color: #fff; font-size: 17px; font-weight: 600;
+}
+@media (min-width: 768px) {
+  .lp-step:not(:last-child)::after {
+    content: ""; position: absolute; top: 20px; left: 92px; right: 8px; height: 1px;
+    background: repeating-linear-gradient(90deg, #B7C4D8 0 6px, transparent 6px 12px);
+  }
+}
+.lp-feature { border-top: 2px solid #DCE3EE; padding-top: 18px; }
+
+.lp-auth-band { background: #fff; border-top: 1px solid #E3E9F2; }
+.lp-auth-card { background: var(--sm-paper); box-shadow: inset 0 0 0 1px #E1E8F2; }
+.lp-input { transition: border-color 140ms ease, box-shadow 140ms ease; }
+.lp-input:focus { outline: none; border-color: var(--sm-cobalt); box-shadow: 0 0 0 4px rgba(26, 79, 214, 0.14); }
+.lp-role { transition: border-color 140ms ease, background-color 140ms ease; }
+.lp-submit { background: var(--sm-cobalt); transition: background-color 140ms ease, transform 120ms ease; }
+.lp-submit:hover:not(:disabled) { background: #1745BD; }
+.lp-submit:active:not(:disabled) { transform: scale(0.985); }
+.lp-account { transition: border-color 140ms ease, box-shadow 140ms ease; }
+.lp-account:hover { border-color: #AFC2E8; box-shadow: 0 6px 16px -10px rgba(8, 20, 43, 0.35); }
+.lp-tel { background: rgba(255,255,255,0.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); transition: background-color 140ms ease; }
+.lp-tel:hover { background: rgba(255,255,255,0.12); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+@media (max-width: 640px) {
+  .lp-label { font-size: 19px; stroke-width: 6px; }
+  .lp-label-quiet { display: none; }
+}
+
+/* App top bar shares the landing's night palette */
+.app-topbar {
+  background: rgba(8, 20, 43, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.06), 0 10px 30px -20px rgba(8,20,43,0.9);
+}
+
+.tracker-current { position: relative; overflow: hidden; }
+.tracker-current::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.7), transparent);
+  animation: tracker-sweep 1.8s ease-in-out infinite;
+}
+@keyframes tracker-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }

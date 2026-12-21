@@ -1,0 +1,6 @@
+{
+  "name": "SafeMap AI",
+  "description": "Интеллектуальная платформа общественной безопасности Узбекистана с интерактивной картой, анализом зон риска, сообщениями граждан и координацией патрулей.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

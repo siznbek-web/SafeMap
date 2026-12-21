@@ -1,0 +1,171 @@
+{
+  "entities": {
+    "Incident": {
+      "title": "Incident",
+      "description": "Public civic safety incident report displayed on the SafeMap AI map of Uzbekistan (contains no personal contact PII).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 4, "maxLength": 140 },
+        "category": {
+          "type": "string",
+          "enum": ["traffic", "public_order", "theft", "road_hazard", "fire_emergency", "lighting", "other"]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "in_progress", "resolved", "dismissed"]
+        },
+        "regionId": {
+          "type": "string",
+          "enum": ["tashkent", "samarkand", "bukhara", "fergana", "andijan", "namangan", "nukus"]
+        },
+        "address": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "anonymous": { "type": "boolean" },
+        "photoUrl": { "type": "string", "maxLength": 300 },
+        "reporterUid": { "type": "string", "maxLength": 128 },
+        "assignedPatrolId": { "type": "string", "maxLength": 40 },
+        "estimatedEtaMinutes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "category", "severity", "status", "regionId", "address", "description", "lat", "lng", "anonymous", "createdAt", "updatedAt"]
+    },
+    "IncidentPrivateContact": {
+      "title": "IncidentPrivateContact",
+      "description": "Isolated PII document storing optional reporter contact details, readable strictly by administrators.",
+      "type": "object",
+      "properties": {
+        "reporterContact": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "reporterUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterContact", "createdAt"]
+    },
+    "PatrolUnit": {
+      "title": "PatrolUnit",
+      "description": "Public patrol coverage unit displayed on the map.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "callsign": { "type": "string", "minLength": 3, "maxLength": 60 },
+        "type": { "type": "string", "enum": ["car", "foot", "traffic"] },
+        "regionId": {
+          "type": "string",
+          "enum": ["tashkent", "samarkand", "bukhara", "fergana", "andijan", "namangan", "nukus"]
+        },
+        "district": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["available", "en_route", "on_scene", "reserve"] },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "officersCount": { "type": "number" },
+        "assignedIncidentId": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "callsign", "type", "regionId", "district", "status", "lat", "lng", "officersCount", "updatedAt"]
+    },
+    "SafetyAlert": {
+      "title": "SafetyAlert",
+      "description": "Public safety warning broadcast to citizens.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "regionId": {
+          "type": "string",
+          "enum": ["tashkent", "samarkand", "bukhara", "fergana", "andijan", "namangan", "nukus"]
+        },
+        "severity": { "type": "string", "enum": ["low", "medium", "high"] },
+        "title": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 6, "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "regionId", "severity", "title", "message", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered user profile storing preferred role and region of residence (self-readable/writable only).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["citizen", "officer", "call_center"] },
+        "regionId": {
+          "type": "string",
+          "enum": ["tashkent", "samarkand", "bukhara", "fergana", "andijan", "namangan", "nukus"]
+        },
+        "callsign": { "type": "string", "maxLength": 60 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "regionId", "updatedAt"]
+    },
+    "DispatchOrder": {
+      "title": "DispatchOrder",
+      "description": "Call-center operational instruction sent to regional officers specifying target incident location and message.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "incidentId": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "regionId": {
+          "type": "string",
+          "enum": ["tashkent", "samarkand", "bukhara", "fergana", "andijan", "namangan", "nukus"]
+        },
+        "targetCallsign": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "message": { "type": "string", "minLength": 4, "maxLength": 600 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "status": { "type": "string", "enum": ["sent", "acknowledged", "completed"] },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "address": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "createdByName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "incidentId", "regionId", "targetCallsign", "message", "priority", "status", "lat", "lng", "address", "createdByName", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Marker document granting operator/admin permissions to a Firebase UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/incidents/{incidentId}": {
+      "schema": { "$ref": "#/entities/Incident" },
+      "description": "Reported civic safety incidents without PII."
+    },
+    "/incidents/{incidentId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/IncidentPrivateContact" },
+      "description": "Isolated optional reporter contact PII."
+    },
+    "/patrols/{patrolId}": {
+      "schema": { "$ref": "#/entities/PatrolUnit" },
+      "description": "Patrol unit positions and availability statuses."
+    },
+    "/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SafetyAlert" },
+      "description": "Citizen safety advisories and alerts."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile preferences (role and region selection)."
+    },
+    "/dispatches/{dispatchId}": {
+      "schema": { "$ref": "#/entities/DispatchOrder" },
+      "description": "Call center dispatch messages directing officers to incidents."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Operator role allowlist."
+    }
+  }
+}
