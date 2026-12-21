@@ -519,7 +519,7 @@ export function LandingPage({
       </div>
 
       {/* ---------- How it works (a real sequence) ---------- */}
-      <section id="lp-how" className="mx-auto w-full max-w-[1320px] px-4 py-20 sm:px-6 lg:px-8 lg:py-28" aria-labelledby="lp-how">
+      <section className="mx-auto w-full max-w-[1320px] px-4 py-20 sm:px-6 lg:px-8 lg:py-28" aria-labelledby="lp-how">
         <h2 id="lp-how" className="font-display text-2xl font-semibold text-[#08142B] sm:text-[30px]">
           {t('Путь одного обращения', 'Bitta murojaatning yo‘li')}
         </h2>
