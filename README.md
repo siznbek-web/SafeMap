@@ -22,7 +22,7 @@
 
 ## Демо
 
-**Сайт:** _ссылка появится после запуска на Render_ · **Код:** https://github.com/siznbek-web/SafeMap
+**Сайт:** https://safemap-ai.onrender.com · **Код:** https://github.com/siznbek-web/SafeMap
 
 На главной странице можно войти без регистрации в роли гражданина, офицера или оператора кол-центра 102.
 
