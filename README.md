@@ -7,7 +7,7 @@
 **Вся безопасность города на одной карте.**
 Платформа общественной безопасности Узбекистана: жители, патрульные экипажи и кол-центр 102 работают на одной живой карте.
 
-[![Демо](https://img.shields.io/badge/%D0%B4%D0%B5%D0%BC%D0%BE-%D0%BE%D1%82%D0%BA%D1%80%D1%8B%D1%82%D1%8C-2563eb?style=for-the-badge)](#демо)
+[![Демо](https://img.shields.io/badge/%D0%B4%D0%B5%D0%BC%D0%BE-%D0%BE%D1%82%D0%BA%D1%80%D1%8B%D1%82%D1%8C-2563eb?style=for-the-badge)](https://safemap-ai.onrender.com)
 ![React 19](https://img.shields.io/badge/React-19-61dafb?style=for-the-badge&logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Firebase](https://img.shields.io/badge/Firebase-Firestore-ffca28?style=for-the-badge&logo=firebase&logoColor=black)
@@ -22,7 +22,7 @@
 
 ## Демо
 
-**Сайт:** https://safemap-ai.onrender.com · **Код:** https://github.com/siznbek-web/SafeMap
+**Сайт:** https://safemap-ai.onrender.com (бесплатный хостинг: первое открытие после простоя занимает до минуты) · **Код:** https://github.com/siznbek-web/SafeMap
 
 На главной странице можно войти без регистрации в роли гражданина, офицера или оператора кол-центра 102.
 
