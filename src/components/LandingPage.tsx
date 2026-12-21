@@ -381,8 +381,14 @@ export function LandingPage({
       <div className="lp-night relative overflow-hidden text-white">
         <div className="lp-ornament" aria-hidden="true" />
         <header className="relative z-10">
-          <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-4 px-4 sm:px-6">
-            <BrandMark festive={snowEnabled} size="md" tone="dark" />
+          <div className="mx-auto flex h-[76px] max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+            <a href="#" aria-label="SafeMap AI — главная" className="shrink-0">
+              <BrandMark festive={snowEnabled} size="md" tone="dark" />
+            </a>
+            <nav aria-label={t('Главная навигация', 'Asosiy navigatsiya')} className="hidden items-center gap-7 text-sm font-semibold text-white/65 md:flex">
+              <a href="#lp-how" className="transition-colors hover:text-white">{t('Как это работает', 'Qanday ishlaydi')}</a>
+              <a href="#auth" className="transition-colors hover:text-white">{t('Возможности', 'Imkoniyatlar')}</a>
+            </nav>
             <div className="flex items-center gap-2">
               <div
                 role="group"
@@ -426,21 +432,35 @@ export function LandingPage({
           </div>
         </header>
 
-        <section className="relative z-10 mx-auto grid max-w-[1240px] grid-cols-1 items-center gap-10 px-4 pb-16 pt-8 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:pb-24 lg:pt-14">
-          <div>
-            <h1 className="font-display text-[32px] font-semibold leading-[1.1] tracking-[-0.02em] text-balance sm:text-[42px] lg:text-[48px]">
+        <section className="relative z-10 mx-auto grid w-full max-w-[1320px] grid-cols-1 items-center gap-12 px-4 pb-20 pt-12 sm:px-6 lg:grid-cols-[1.02fr_0.98fr] lg:gap-14 lg:px-8 lg:pb-28 lg:pt-16">
+          <div className="lp-hero-copy">
+            <div className="lp-eyebrow mb-6 inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#A9C0EA]">
+              <span className="lp-live-dot" aria-hidden="true" />
+              {t('Платформа городской безопасности · Узбекистан', 'Shahar xavfsizligi platformasi · O‘zbekiston')}
+            </div>
+            <h1 className="max-w-[700px] font-display text-[36px] font-semibold leading-[1.08] tracking-[-0.045em] text-balance sm:text-[48px] lg:text-[58px] xl:text-[64px]">
               {t('Вся безопасность города на одной карте', 'Shahar xavfsizligi bitta xaritada')}
             </h1>
-            <p className="mt-5 max-w-[34rem] text-[17px] leading-relaxed text-[#B5C3DA]">
+            <p className="mt-6 max-w-[36rem] text-[16px] leading-[1.8] text-[#B5C3DA] sm:text-[17px]">
               {t(
                 'SafeMap AI соединяет жителей, патрули и кол-центр 102 в одной живой карте Узбекистана. Сообщение доходит до ближайшего экипажа за секунды, а ИИ заранее показывает, где завтра будет опасно.',
                 'SafeMap AI fuqarolar, patrullar va 102 koll-markazini O‘zbekistonning yagona jonli xaritasida birlashtiradi. Xabar soniyalarda eng yaqin ekipajga yetadi, SI esa ertaga qayer xavfli bo‘lishini oldindan ko‘rsatadi.'
               )}
             </p>
 
-            <div className="mt-8">
-              <p className="text-sm font-medium text-[#8FA3C4]">
-                {t('Посмотрите систему глазами любой роли, без регистрации:', 'Tizimni istalgan rol ko‘zi bilan ko‘ring, ro‘yxatdan o‘tmasdan:')}
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <a href="#auth" className="lp-hero-cta inline-flex h-[54px] items-center justify-center gap-2 rounded-xl px-6 text-[15px] font-bold text-white">
+                {t('Начать работу', 'Boshlash')}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+              <a href="#lp-how" className="lp-hero-secondary inline-flex h-[54px] items-center justify-center rounded-xl px-5 text-[14px] font-semibold text-white/80">
+                {t('Как это работает', 'Qanday ishlaydi')}
+              </a>
+            </div>
+
+            <div className="mt-9">
+              <p className="text-xs font-bold uppercase tracking-[0.13em] text-[#8FA3C4]">
+                {t('Быстрый демо-доступ для жюри', 'Hakamlar uchun tezkor demo-kirish')}
               </p>
               <div className="mt-3 flex flex-wrap gap-2.5">
                 {roleOptions.map((opt) => {
@@ -465,7 +485,7 @@ export function LandingPage({
             </div>
           </div>
 
-          <figure className="lp-board relative rounded-[28px] p-4 sm:p-5">
+          <figure className="lp-board relative rounded-[28px] p-4 sm:p-5 lg:p-6">
             <div className="flex items-start justify-between gap-4 px-1">
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-white">
@@ -499,7 +519,7 @@ export function LandingPage({
       </div>
 
       {/* ---------- How it works (a real sequence) ---------- */}
-      <section className="mx-auto w-full max-w-[1240px] px-4 py-16 sm:px-6 lg:py-20" aria-labelledby="lp-how">
+      <section id="lp-how" className="mx-auto w-full max-w-[1320px] px-4 py-20 sm:px-6 lg:px-8 lg:py-28" aria-labelledby="lp-how">
         <h2 id="lp-how" className="font-display text-2xl font-semibold text-[#08142B] sm:text-[30px]">
           {t('Путь одного обращения', 'Bitta murojaatning yo‘li')}
         </h2>
@@ -548,7 +568,7 @@ export function LandingPage({
 
       {/* ---------- Auth ---------- */}
       <section id="auth" className="lp-auth-band scroll-mt-4" aria-labelledby="lp-auth-title">
-        <div className="mx-auto grid max-w-[1240px] gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:py-20">
+        <div className="mx-auto grid max-w-[1320px] gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[0.78fr_1.22fr] lg:px-8 lg:py-28">
           <div>
             <h2 id="lp-auth-title" className="font-display text-2xl font-semibold text-[#08142B] sm:text-[30px]">
               {t('Ваш профиль', 'Sizning profilingiz')}
@@ -839,7 +859,7 @@ export function LandingPage({
       </section>
 
       <footer className="lp-night text-[#8FA3C4]">
-        <div className="mx-auto flex max-w-[1240px] flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="mx-auto flex max-w-[1320px] flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <div>
             <BrandMark festive={false} size="sm" tone="dark" />
             <p className="mt-2 max-w-[44ch] text-[13px] leading-relaxed">
