@@ -11,3 +11,4 @@ coverage/
 .idea/
 *.local
 server.js
+data/

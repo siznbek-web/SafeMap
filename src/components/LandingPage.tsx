@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
   BellRing,
@@ -192,6 +192,31 @@ export function LandingPage({
 }: LandingPageProps) {
   const { lang, setLang, t, regionName } = useLanguage();
   const [authTab, setAuthTab] = useState<AuthTab>('register');
+
+  // Sections ease into view once as the visitor scrolls (skipped for reduced motion).
+  useEffect(() => {
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+    if (
+      typeof IntersectionObserver === 'undefined' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      nodes.forEach((n) => n.classList.add('is-revealed'));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            e.target.classList.add('is-revealed');
+            io.unobserve(e.target);
+          }
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }
+    );
+    nodes.forEach((n) => io.observe(n));
+    return () => io.disconnect();
+  }, []);
   const [role, setRole] = useState<UserRole>('citizen');
   const [regionId, setRegionId] = useState('tashkent');
   const [displayName, setDisplayName] = useState('');
@@ -523,7 +548,7 @@ export function LandingPage({
         <h2 id="lp-how" className="font-display text-2xl font-semibold text-[#08142B] sm:text-[30px]">
           {t('Путь одного обращения', 'Bitta murojaatning yo‘li')}
         </h2>
-        <ol className="lp-steps mt-8 grid gap-8 md:grid-cols-3 md:gap-6">
+        <ol data-reveal className="reveal lp-steps mt-8 grid gap-8 md:grid-cols-3 md:gap-6">
           {steps.map((step, idx) => {
             const Icon = step.icon;
             return (
@@ -541,7 +566,7 @@ export function LandingPage({
           })}
         </ol>
 
-        <div className="mt-14 grid gap-4 sm:grid-cols-3">
+        <div data-reveal className="reveal mt-14 grid gap-4 sm:grid-cols-3">
           <div className="lp-feature">
             <Siren className="h-5 w-5 text-[#E5384A]" aria-hidden="true" />
             <p className="mt-3 font-bold text-[#08142B]">{t('SOS одним касанием', 'Bir bosishda SOS')}</p>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AdvancedMarker,
   APIProvider,
@@ -7,6 +7,7 @@ import {
 import {
   AlertTriangle,
   Car,
+  CheckCircle2,
   Crosshair,
   Database,
   Footprints,
@@ -48,6 +49,7 @@ import {
   MapZoomControls,
   RiskZoneCircle,
 } from './MapOverlays.tsx';
+import { ConfirmButton, DataTag, IncidentStatusBadge, PatrolStatusBadge, useSecondsSince } from './ui.tsx';
 
 interface SafetyMapViewProps {
   incidents: Incident[];
@@ -166,6 +168,12 @@ export function SafetyMapView({
   const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
   const [initialMapLang] = useState<'ru' | 'uz'>(() => (lang === 'uz' ? 'uz' : 'ru'));
 
+  const [lastUpdateAt, setLastUpdateAt] = useState(() => Date.now());
+  useEffect(() => {
+    setLastUpdateAt(Date.now());
+  }, [incidents, patrols]);
+  const secondsSinceUpdate = useSecondsSince(lastUpdateAt);
+
   const activeRegion =
     UZBEKISTAN_REGIONS.find((r) => r.id === selectedRegionId) ??
     UZBEKISTAN_REGIONS[1];
@@ -274,234 +282,268 @@ export function SafetyMapView({
           ? t('Нет связи WS', 'WS aloqa yo‘q')
           : t('Подключение...', 'Ulanmoqda...');
 
+  const severityRank: Record<SeverityLevel, number> = { high: 0, medium: 1, low: 2 };
+  const queue = [...visibleIncidents].sort(
+    (x, y) =>
+      severityRank[x.severity] - severityRank[y.severity] ||
+      Date.parse(y.reportedAt) - Date.parse(x.reportedAt)
+  );
+
+  const layerToggles: Array<{
+    id: string;
+    label: string;
+    on: boolean;
+    set: (v: boolean) => void;
+    swatch: string;
+  }> = [
+    { id: 'inc', label: t('Происшествия', 'Hodisalar'), on: showIncidents, set: setShowIncidents, swatch: 'bg-red-600' },
+    { id: 'pat', label: t('Экипажи', 'Ekipajlar'), on: showPatrols, set: setShowPatrols, swatch: 'bg-emerald-700' },
+    { id: 'heat', label: t('Тепловая (ИИ)', 'Issiqlik (SI)'), on: showHeatmap, set: setShowHeatmap, swatch: 'bg-gradient-to-br from-amber-400 via-orange-500 to-red-600' },
+    { id: 'zones', label: t('Зоны риска (ИИ)', 'Xavf zonalari (SI)'), on: showRiskZones, set: setShowRiskZones, swatch: 'border-2 border-violet-600 bg-violet-200' },
+  ];
+
+  const dispatchNearestFor = async (incidentId: string) => {
+    setBusyAction(true);
+    try {
+      await onDispatchNearest(incidentId);
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
   return (
     <div className="view-enter flex flex-col-reverse lg:h-[calc(100vh-60px)] lg:flex-row">
       {/* Left Operational Rail */}
-      <aside className="frost-rail flex w-full flex-col border-t lg:w-[348px] lg:shrink-0 lg:border-t-0 lg:border-r lg:overflow-y-auto">
-        <div className="border-b border-slate-200/70 px-4 py-3.5">
+      <aside className="frost-rail flex w-full flex-col border-t lg:w-[372px] lg:shrink-0 lg:border-t-0 lg:border-r lg:overflow-y-auto">
+        <div className="px-4 pb-4 pt-4">
           <div className="flex items-center justify-between gap-2">
-            <h1 className="text-sm font-semibold text-slate-900">
+            <h1 className="text-[15px] font-semibold text-slate-900">
               {t('Оперативная карта', 'Tezkor xarita')}
             </h1>
-            <span className="inline-flex items-center gap-1.5 text-xs text-slate-600 tabular-nums">
-              <Radio
-                className={`h-3.5 w-3.5 ${
-                  connectionState === 'connected'
-                    ? 'text-emerald-600'
-                    : 'text-amber-600'
+            <span
+              className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-[11.5px] font-semibold tabular-nums ${
+                connectionState === 'connected'
+                  ? 'bg-emerald-50 text-emerald-800'
+                  : connectionState === 'offline'
+                    ? 'bg-red-50 text-red-700'
+                    : 'bg-amber-50 text-amber-800'
+              }`}
+              title={t('Состояние канала реального времени', 'Real vaqt kanali holati')}
+            >
+              <span
+                className={`live-dot ${
+                  connectionState === 'connected' ? '' : connectionState === 'offline' ? 'is-off' : 'is-warn'
                 }`}
                 aria-hidden="true"
               />
               {connectionLabel}
             </span>
           </div>
-
-          <div className="frost-panel-soft mt-3 grid grid-cols-3 divide-x divide-slate-200/70 rounded-xl">
-            <div className="px-2.5 py-2">
-              <div className="font-mono text-lg font-semibold leading-tight text-slate-900 tabular-nums">
-                {activeCount}
-              </div>
-              <div className="mt-0.5 text-[11px] text-slate-500">{t('Активных', 'Faol')}</div>
-            </div>
-            <div className="px-2.5 py-2">
-              <div className="font-mono text-lg font-semibold leading-tight text-red-700 tabular-nums">
-                {highRiskCount}
-              </div>
-              <div className="mt-0.5 text-[11px] text-slate-500">{t('Зон риска', 'Xavf zonasi')}</div>
-            </div>
-            <div className="px-2.5 py-2">
-              <div className="font-mono text-lg font-semibold leading-tight text-emerald-700 tabular-nums">
-                {availablePatrolsCount}
-              </div>
-              <div className="mt-0.5 text-[11px] text-slate-500">{t('Свободно', 'Bo‘sh')}</div>
-            </div>
+          <div className="mt-1 text-[11.5px] text-slate-500 tabular-nums">
+            {regionName(selectedRegionId)} · {t('обновлено', 'yangilandi')}{' '}
+            {secondsSinceUpdate < 5
+              ? t('только что', 'hozirgina')
+              : `${secondsSinceUpdate} ${t('сек назад', 'soniya oldin')}`}
           </div>
-        </div>
 
-        {/* Region Filter */}
-        <div className="border-b border-slate-200/70 px-4 py-3">
-          <div className="mb-1.5 block text-xs font-medium text-slate-600">
-            {regionLocked
-              ? t('Закреплённая область службы', 'Biriktirilgan xizmat hududi')
-              : t('Регион Узбекистана', 'O‘zbekiston hududi')}
-          </div>
-          {regionLocked ? (
-            <div className="rounded-lg border border-slate-200/80 bg-white/80 px-3 py-2 text-sm font-medium text-slate-900">
-              {regionName(selectedRegionId)}
-            </div>
-          ) : (
-            <select
-              id="map-region-select"
-              aria-label={t('Регион Узбекистана', 'O‘zbekiston hududi')}
-              value={selectedRegionId}
-              onChange={(e) => {
-                onSelectIncident(null);
-                onSelectPatrol(null);
-                setSelectedZone(null);
-                onRegionChange(e.target.value);
-              }}
-              className="w-full rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
-            >
-              {UZBEKISTAN_REGIONS.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {regionName(r.id)}
-                </option>
-              ))}
-            </select>
-          )}
-
-          <label
-            htmlFor="map-category-select"
-            className="mb-1.5 mt-3 block text-xs font-medium text-slate-600"
-          >
-            {t('Тип происшествия', 'Hodisa turi')}
-          </label>
-          <select
-            id="map-category-select"
-            value={categoryFilter}
-            onChange={(e) => {
-              setSelectedZone(null);
-              setCategoryFilter(e.target.value as 'all' | IncidentCategory);
-            }}
-            className="w-full rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
-          >
-            <option value="all">{t('Все категории', 'Barcha toifalar')}</option>
-            {(Object.keys(CATEGORY_LABELS) as IncidentCategory[]).map((key) => (
-              <option key={key} value={key}>
-                {categoryLabel(key)}
-              </option>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {[
+              { v: activeCount, l: t('Активных', 'Faol'), c: 'text-slate-900', bar: 'bg-slate-900' },
+              { v: highRiskCount, l: t('Зон риска', 'Xavf zonasi'), c: 'text-red-700', bar: 'bg-red-600' },
+              { v: availablePatrolsCount, l: t('Свободно', 'Bo‘sh'), c: 'text-emerald-700', bar: 'bg-emerald-600' },
+            ].map((k) => (
+              <div key={k.l} className="relative overflow-hidden rounded-xl bg-white px-3 py-2.5 shadow-[var(--ds-shadow-card)]">
+                <div className={`font-display text-2xl font-semibold leading-none tabular-nums ${k.c}`}>{k.v}</div>
+                <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                  <span className={`h-1.5 w-1.5 rounded-full ${k.bar}`} aria-hidden="true" />
+                  {k.l}
+                </div>
+              </div>
             ))}
-          </select>
+          </div>
+        </div>
 
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {(['all', 'high', 'medium', 'low'] as const).map((level) => {
-              const active = severityFilter === level;
-              return (
-                <button
-                  key={level}
-                  type="button"
-                  onClick={() => setSeverityFilter(level)}
-                  className={`btn-tactile rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
-                    active
-                      ? 'bg-slate-900 text-white shadow-sm'
-                      : 'bg-white/80 text-slate-600 hover:bg-white'
-                  }`}
+        {/* Layers — four clear toggles, no checkbox clutter */}
+        <div className="border-t border-slate-200/70 px-4 py-3">
+          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            {t('Слои карты', 'Xarita qatlamlari')}
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {layerToggles.map((l) => (
+              <button
+                key={l.id}
+                type="button"
+                aria-pressed={l.on}
+                onClick={() => l.set(!l.on)}
+                className="layer-chip"
+              >
+                <span className={`layer-swatch ${l.swatch}`} aria-hidden="true" />
+                <span className="truncate">{l.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="border-t border-slate-200/70 px-4 py-3">
+          <div className="grid grid-cols-2 gap-2">
+            <div className="min-w-0">
+              <div className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                {regionLocked ? t('Область', 'Hudud') : t('Регион', 'Hudud')}
+              </div>
+              {regionLocked ? (
+                <div className="truncate rounded-[10px] border border-slate-200/80 bg-white px-3 py-2 text-sm font-medium text-slate-900">
+                  {regionName(selectedRegionId)}
+                </div>
+              ) : (
+                <select
+                  id="map-region-select"
+                  aria-label={t('Регион Узбекистана', 'O‘zbekiston hududi')}
+                  value={selectedRegionId}
+                  onChange={(e) => {
+                    onSelectIncident(null);
+                    onSelectPatrol(null);
+                    setSelectedZone(null);
+                    onRegionChange(e.target.value);
+                  }}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
                 >
-                  {level === 'all' ? t('Все', 'Barchasi') : severityLabel(level)}
-                </button>
-              );
-            })}
+                  {UZBEKISTAN_REGIONS.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {regionName(r.id)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <div className="min-w-0">
+              <label
+                htmlFor="map-category-select"
+                className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+              >
+                {t('Тип', 'Turi')}
+              </label>
+              <select
+                id="map-category-select"
+                value={categoryFilter}
+                onChange={(e) => {
+                  setSelectedZone(null);
+                  setCategoryFilter(e.target.value as 'all' | IncidentCategory);
+                }}
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+              >
+                <option value="all">{t('Все категории', 'Barcha toifalar')}</option>
+                {(Object.keys(CATEGORY_LABELS) as IncidentCategory[]).map((key) => (
+                  <option key={key} value={key}>
+                    {categoryLabel(key)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div role="group" aria-label={t('Уровень риска', 'Xavf darajasi')} className="segmented mt-2.5 flex w-full">
+            {(['all', 'high', 'medium', 'low'] as const).map((level) => (
+              <button
+                key={level}
+                type="button"
+                aria-pressed={severityFilter === level}
+                onClick={() => setSeverityFilter(level)}
+                className="flex flex-1 items-center justify-center gap-1.5"
+              >
+                {level !== 'all' && (
+                  <span className="h-2 w-2 rounded-full" style={{ background: SEVERITY_COLORS[level].bg }} aria-hidden="true" />
+                )}
+                {level === 'all' ? t('Все', 'Barchasi') : severityLabel(level)}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Layer Controls */}
-        <div className="border-b border-slate-200/70 px-4 py-3">
-          <div className="mb-2 text-xs font-medium text-slate-600">{t('Слои карты', 'Xarita qatlamlari')}</div>
-          <div className="flex flex-col gap-1.5 text-sm">
-            <label className="flex items-center justify-between gap-2 text-slate-800 cursor-pointer">
-              <span className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-red-600" aria-hidden="true" />
-                {t('Инциденты', 'Hodisalar')}
-              </span>
-              <input
-                type="checkbox"
-                checked={showIncidents}
-                onChange={(e) => setShowIncidents(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-blue-700"
-              />
-            </label>
-            <label className="flex items-center justify-between gap-2 text-slate-800 cursor-pointer">
-              <span className="flex items-center gap-2">
-                <span
-                  className="h-2.5 w-2.5 rounded-full bg-gradient-to-br from-amber-400 via-orange-500 to-red-600"
-                  aria-hidden="true"
-                />
-                {t('Тепловая карта (ИИ)', 'Issiqlik xaritasi (SI)')}
-              </span>
-              <input
-                type="checkbox"
-                checked={showHeatmap}
-                onChange={(e) => setShowHeatmap(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-blue-700"
-              />
-            </label>
-            <label className="flex items-center justify-between gap-2 text-slate-800 cursor-pointer">
-              <span className="flex items-center gap-2">
-                <span
-                  className="h-2.5 w-2.5 rounded-full border border-red-600 bg-red-600/20"
-                  aria-hidden="true"
-                />
-                {t('Зоны риска (ИИ)', 'Xavf zonalari (SI)')}
-              </span>
-              <input
-                type="checkbox"
-                checked={showRiskZones}
-                onChange={(e) => setShowRiskZones(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-blue-700"
-              />
-            </label>
-            <label className="flex items-center justify-between gap-2 text-slate-800 cursor-pointer">
-              <span className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-sm bg-emerald-700" aria-hidden="true" />
-                {t('Патрульные экипажи', 'Patrul ekipajlari')}
-              </span>
-              <input
-                type="checkbox"
-                checked={showPatrols}
-                onChange={(e) => setShowPatrols(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-blue-700"
-              />
-            </label>
+        {/* Active Incidents Queue — prioritised by severity, then recency */}
+        <div className="flex-1 border-t border-slate-200/70 bg-slate-50/60">
+          <div className="sticky top-0 z-[1] flex items-center justify-between bg-slate-50/95 px-4 py-2.5 backdrop-blur">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              {t('Активные происшествия', 'Faol hodisalar')}
+            </span>
+            <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-white tabular-nums">
+              {visibleIncidents.length}
+            </span>
           </div>
-        </div>
-
-        {/* Active Incidents Queue */}
-        <div className="flex-1 divide-y divide-slate-100/80">
-          <div className="px-4 py-2.5 text-xs font-medium text-slate-500">
-            {t('Активные события', 'Faol hodisalar')} · {visibleIncidents.length}
-          </div>
-          {visibleIncidents.length === 0 ? (
-            <div className="px-4 py-6 text-center text-sm text-slate-500">
+          {queue.length === 0 ? (
+            <div className="px-4 py-8 text-center text-sm text-slate-500">
               {t(
                 'В выбранном регионе и фильтре нет активных происшествий.',
                 'Tanlangan hudud va filtrda faol hodisalar yo‘q.'
               )}
             </div>
           ) : (
-            visibleIncidents.map((item) => {
-              const isSelected = item.id === selectedIncidentId;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    onSelectPatrol(null);
-                    setSelectedZone(null);
-                    onSelectIncident(item.id);
-                  }}
-                  className={`btn-tactile block w-full px-4 py-3 text-left cursor-pointer ${
-                    isSelected ? 'bg-blue-50/75' : 'hover:bg-white/75'
-                  }`}
-                >
-                  <div className="flex items-baseline justify-between gap-2 text-[11px] text-slate-500">
-                    <span className="font-mono tabular-nums">{item.id}</span>
-                    <span>
-                      <span className={SEVERITY_COLORS[item.severity].text}>
-                        {severityLabel(item.severity)}
-                      </span>
-                      {' · '}
-                      {formatRelativeTime(item.reportedAt)}
-                    </span>
-                  </div>
-                  <div className="mt-1 text-sm font-medium text-slate-900 line-clamp-1">
-                    {item.title}
-                  </div>
-                  <div className="mt-0.5 text-xs text-slate-500 line-clamp-1">
-                    {item.address} · {incidentStatusLabel(item.status)}
-                  </div>
-                </button>
-              );
-            })
+            <ul className="stagger space-y-2 px-3 pb-3">
+              {queue.map((item) => {
+                const isSelected = item.id === selectedIncidentId;
+                const assigned = item.assignedPatrolId
+                  ? patrols.find((p) => p.id === item.assignedPatrolId)?.callsign ?? item.assignedPatrolId
+                  : null;
+                return (
+                  <li
+                    key={item.id}
+                    className={`sev-edge overflow-hidden rounded-xl bg-white transition-shadow ${
+                      isSelected
+                        ? 'shadow-[0_0_0_2px_#1A4FD6,0_8px_20px_-12px_rgba(26,79,214,0.6)]'
+                        : 'shadow-[var(--ds-shadow-card)] hover:shadow-[var(--ds-shadow-raised)]'
+                    }`}
+                    style={{ ['--sev' as string]: SEVERITY_COLORS[item.severity].bg }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectPatrol(null);
+                        setSelectedZone(null);
+                        onSelectIncident(item.id);
+                      }}
+                      aria-pressed={isSelected}
+                      className="block w-full px-3.5 pb-2 pt-2.5 text-left cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                        <span className="flex items-center gap-1.5">
+                          <span className={`font-semibold ${SEVERITY_COLORS[item.severity].text}`}>
+                            {severityLabel(item.severity)}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums">{formatRelativeTime(item.reportedAt)}</span>
+                          {item.isDemoPreview && <DataTag kind="demo">{t('Демо', 'Demo')}</DataTag>}
+                        </span>
+                        <IncidentStatusBadge status={item.status} label={incidentStatusLabel(item.status)} />
+                      </div>
+                      <div className="mt-1 text-[13.5px] font-semibold leading-snug text-slate-900 line-clamp-2">
+                        {item.title}
+                      </div>
+                      <div className="mt-0.5 text-xs text-slate-500 line-clamp-1">{item.address}</div>
+                    </button>
+                    <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-3.5 py-1.5 text-[11.5px]">
+                      <span className="font-mono text-slate-400 tabular-nums">{item.id}</span>
+                      {assigned ? (
+                        <span className="inline-flex items-center gap-1 font-medium text-blue-700">
+                          <Navigation className="h-3 w-3" aria-hidden="true" />
+                          {assigned}
+                          {item.estimatedEtaMinutes ? ` · ~${item.estimatedEtaMinutes} ${t('мин', 'daq')}` : ''}
+                        </span>
+                      ) : userRole !== 'citizen' ? (
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() => void dispatchNearestFor(item.id)}
+                          className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50 cursor-pointer"
+                        >
+                          <Navigation className="h-3 w-3" aria-hidden="true" />
+                          {t('Назначить ближайший', 'Eng yaqinini yuborish')}
+                        </button>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </div>
 
@@ -770,21 +812,36 @@ export function SafetyMapView({
 
         {/* Selected Incident Inspector Drawer */}
         {selectedIncident && (
-          <div className="modal-enter frost-card absolute bottom-3 left-3 right-3 z-20 max-w-md rounded-2xl bg-white/95 p-4 sm:left-auto sm:right-4 sm:top-4 sm:bottom-auto sm:w-[340px]">
+          <div
+            key={selectedIncident.id}
+            className="sheet-enter ui-floating absolute bottom-3 left-3 right-3 z-20 max-h-[calc(100%-24px)] max-w-md overflow-y-auto p-4 pt-0 sm:left-auto sm:right-4 sm:top-4 sm:bottom-auto sm:w-[360px]"
+          >
+            <div
+              className="-mx-4 mb-3 h-1.5"
+              style={{ background: SEVERITY_COLORS[selectedIncident.severity].bg }}
+              aria-hidden="true"
+            />
             <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                  <span className="font-mono tabular-nums">{selectedIncident.id}</span>
-                  <span>·</span>
-                  <span className={SEVERITY_COLORS[selectedIncident.severity].text}>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${SEVERITY_COLORS[selectedIncident.severity].text}`}
+                    style={{ backgroundColor: `${SEVERITY_COLORS[selectedIncident.severity].bg}14` }}
+                  >
                     {severityLabel(selectedIncident.severity)} {t('риск', 'xavf')}
                   </span>
-                  <span>·</span>
-                  <span>{incidentStatusLabel(selectedIncident.status)}</span>
+                  <IncidentStatusBadge
+                    status={selectedIncident.status}
+                    label={incidentStatusLabel(selectedIncident.status)}
+                  />
+                  <span className="font-mono tabular-nums text-slate-400">{selectedIncident.id}</span>
                 </div>
-                <h2 className="mt-1 text-sm font-semibold text-slate-900">
+                <h2 className="mt-1.5 text-[15px] font-semibold leading-snug text-slate-900">
                   {selectedIncident.title}
                 </h2>
+                <div className="mt-0.5 text-xs text-slate-500 tabular-nums">
+                  {formatRelativeTime(selectedIncident.reportedAt)} · {regionName(selectedIncident.regionId)}
+                </div>
               </div>
               <button
                 type="button"
@@ -796,7 +853,7 @@ export function SafetyMapView({
               </button>
             </div>
 
-            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+            <p className="mt-2.5 text-[13px] leading-relaxed text-slate-700">
               {selectedIncident.description}
             </p>
 
@@ -847,7 +904,8 @@ export function SafetyMapView({
 
             <div className="mt-3 space-y-2">
               {selectedIncident.assignedPatrolId ? (
-                <div className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900">
+                <div className="flex items-center gap-2 rounded-xl bg-blue-50 px-3 py-2.5 text-[13px] text-blue-900">
+                  <Navigation className="h-4 w-4 shrink-0 text-blue-700" aria-hidden="true" />
                   {t('Назначен экипаж', 'Biriktirilgan ekipaj')}{' '}
                   <span className="font-semibold">
                     {patrols.find((p) => p.id === selectedIncident.assignedPatrolId)?.callsign ??
@@ -861,19 +919,22 @@ export function SafetyMapView({
                 <button
                   type="button"
                   disabled={busyAction}
-                  onClick={async () => {
-                    setBusyAction(true);
-                    try {
-                      await onDispatchNearest(selectedIncident.id);
-                    } finally {
-                      setBusyAction(false);
-                    }
-                  }}
-                  className="btn-tactile btn-primary-frost flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium disabled:opacity-60 cursor-pointer"
+                  onClick={() => void dispatchNearestFor(selectedIncident.id)}
+                  className="btn-tactile btn-primary-frost flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left disabled:opacity-60 cursor-pointer"
                 >
-                  <Navigation className="h-3.5 w-3.5" />
-                  {t('Направить', 'Yuborish')} {nearestMatch.patrol.callsign} (~{nearestMatch.etaMinutes}{' '}
-                  {t('мин', 'daq')}, {nearestMatch.distanceKm} {t('км', 'km')})
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15">
+                    <Navigation className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-semibold">
+                      {busyAction
+                        ? t('Назначаем…', 'Yuborilmoqda…')
+                        : `${t('Направить ближайший', 'Eng yaqinini yuborish')}: ${nearestMatch.patrol.callsign}`}
+                    </span>
+                    <span className="block text-[11.5px] text-white/80 tabular-nums">
+                      ~{nearestMatch.etaMinutes} {t('мин', 'daq')} · {nearestMatch.distanceKm} {t('км', 'km')}
+                    </span>
+                  </span>
                 </button>
               ) : (
                 <div className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
@@ -896,10 +957,9 @@ export function SafetyMapView({
               )}
 
               <div className="flex gap-2">
-                <button
-                  type="button"
+                <ConfirmButton
                   disabled={busyAction}
-                  onClick={async () => {
+                  onConfirm={async () => {
                     setBusyAction(true);
                     try {
                       await onUpdateIncidentStatus(selectedIncident.id, 'resolved');
@@ -908,10 +968,13 @@ export function SafetyMapView({
                       setBusyAction(false);
                     }
                   }}
-                  className="btn-tactile flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+                  confirmLabel={t('Нажмите ещё раз, чтобы закрыть', 'Yopish uchun yana bosing')}
+                  className="btn-tactile flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+                  armedClassName="!border-emerald-300 !bg-emerald-50 !text-emerald-800"
                 >
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
                   {t('Отметить решённым', 'Hal etilgan deb belgilash')}
-                </button>
+                </ConfirmButton>
               </div>
             </div>
           </div>
@@ -919,7 +982,7 @@ export function SafetyMapView({
 
         {/* Selected Patrol Inspector */}
         {selectedPatrol && !selectedIncident && (
-          <div className="modal-enter frost-card absolute bottom-3 left-3 right-3 z-20 max-w-md rounded-2xl bg-white/95 p-4 sm:left-auto sm:right-4 sm:top-4 sm:bottom-auto sm:w-[320px]">
+          <div key={selectedPatrol.id} className="sheet-enter ui-floating absolute bottom-3 left-3 right-3 z-20 max-w-md p-4 sm:left-auto sm:right-4 sm:top-4 sm:bottom-auto sm:w-[320px]">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="text-xs text-slate-500">
@@ -938,8 +1001,11 @@ export function SafetyMapView({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="mt-2 text-xs text-slate-600">
-              {selectedPatrol.district} · {t('Сотрудников:', 'Xodimlar:')} {selectedPatrol.officersCount}
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+              <PatrolStatusBadge status={selectedPatrol.status} label={patrolStatusLabel(selectedPatrol.status)} />
+              <span>
+                {selectedPatrol.district} · {t('Сотрудников:', 'Xodimlar:')} {selectedPatrol.officersCount}
+              </span>
             </div>
             <div className="mt-3">
               <label
@@ -971,10 +1037,11 @@ export function SafetyMapView({
 
         {/* Selected Risk Zone Card */}
         {selectedZone && !selectedIncident && !selectedPatrol && (
-          <div className="modal-enter frost-card absolute bottom-3 left-3 right-3 z-20 max-w-md rounded-2xl bg-white/95 p-4 sm:left-auto sm:right-4 sm:top-4 sm:bottom-auto sm:w-[300px]">
+          <div className="sheet-enter ui-floating absolute bottom-3 left-3 right-3 z-20 max-w-md p-4 sm:left-auto sm:right-4 sm:top-4 sm:bottom-auto sm:w-[300px]">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <div className="text-xs text-slate-500">
+                <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                  <DataTag kind="forecast">{t('Прогноз ИИ', 'SI prognozi')}</DataTag>
                   {t('Кластер риска', 'Xavf klasteri')} · {severityLabel(selectedZone.riskLevel)}
                 </div>
                 <h2 className="mt-0.5 text-sm font-semibold text-slate-900">
@@ -1011,7 +1078,32 @@ export function SafetyMapView({
         )}
 
         {/* Quiet Legal/Emergency Disclaimer */}
-        <div className="pointer-events-none absolute bottom-2 left-3 z-10 hidden rounded-lg bg-white/88 px-2.5 py-1 text-[11px] text-slate-600 shadow-sm backdrop-blur-sm sm:block">
+        {mapsApiKey && !mapsQuotaExceeded && (showPatrols || showIncidents) && (
+          <div className="map-legend ui-floating pointer-events-none absolute left-3 top-3 z-10 hidden px-3 py-2.5 sm:block">
+            {showIncidents && (
+              <div className="flex items-center gap-3">
+                {(['high', 'medium', 'low'] as const).map((lvl) => (
+                  <span key={lvl} className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full ring-2 ring-white" style={{ background: SEVERITY_COLORS[lvl].bg }} />
+                    {severityLabel(lvl)}
+                  </span>
+                ))}
+              </div>
+            )}
+            {showPatrols && (
+              <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${showIncidents ? 'mt-1.5 border-t border-slate-100 pt-1.5' : ''}`}>
+                {(Object.keys(PATROL_COLORS) as PatrolStatus[]).map((st) => (
+                  <span key={st} className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: PATROL_COLORS[st] }} />
+                    {patrolStatusLabel(st)}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="pointer-events-none absolute bottom-2 left-3 z-10 hidden rounded-lg bg-white/90 px-2.5 py-1 text-[11px] text-slate-600 shadow-sm backdrop-blur-sm sm:block">
           {t(
             'Аналитический MVP · При экстренной угрозе звоните 102 или 112',
             'Tahliliy MVP · Favqulodda xavfda 102 yoki 112 raqamiga qo‘ng‘iroq qiling'

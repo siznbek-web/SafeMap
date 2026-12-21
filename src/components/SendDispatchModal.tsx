@@ -96,7 +96,7 @@ export function SendDispatchModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"
+      className="backdrop-enter fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-[3px] sm:items-center sm:p-4"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -106,7 +106,7 @@ export function SendDispatchModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="dispatch-modal-title"
-        className="modal-enter frost-card w-full max-w-lg rounded-2xl bg-white/95"
+        className="sheet-enter frost-card max-h-[94vh] overflow-y-auto rounded-b-none sm:rounded-b-2xl w-full max-w-lg rounded-2xl bg-white/95"
       >
         <div className="flex items-center justify-between border-b border-slate-200/70 px-5 py-4">
           <div>
