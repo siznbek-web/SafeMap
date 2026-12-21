@@ -112,7 +112,7 @@ export function SosModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="backdrop-enter fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-[3px] sm:items-center sm:p-4"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget && !submitting) onClose();
@@ -122,7 +122,7 @@ export function SosModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="sos-modal-title"
-        className="w-full max-w-md rounded-xl border border-red-200 bg-white shadow-xl"
+        className="sheet-enter max-h-[94vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-red-200 bg-white shadow-xl sm:rounded-2xl"
       >
         <div className="flex items-start justify-between border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-2.5">

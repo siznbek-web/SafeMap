@@ -72,7 +72,7 @@ export function AddPatrolModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"
+      className="backdrop-enter fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-[3px] sm:items-center sm:p-4"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -82,7 +82,7 @@ export function AddPatrolModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-patrol-title"
-        className="modal-enter frost-card w-full max-w-md rounded-2xl bg-white/95"
+        className="sheet-enter frost-card max-h-[94vh] overflow-y-auto rounded-b-none sm:rounded-b-2xl w-full max-w-md rounded-2xl bg-white/95"
       >
         <div className="flex items-center justify-between border-b border-slate-200/70 px-5 py-4">
           <h2 id="add-patrol-title" className="text-base font-semibold text-slate-900">

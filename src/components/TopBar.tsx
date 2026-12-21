@@ -1,4 +1,18 @@
-import { LogOut, Menu, Plus, Snowflake, X } from 'lucide-react';
+import {
+  BarChart3,
+  ClipboardList,
+  Info,
+  ListChecks,
+  LogOut,
+  Map as MapIcon,
+  Megaphone,
+  Menu,
+  Plus,
+  Route,
+  ShieldCheck,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { UserProfile, ViewTab } from '../types/safety.ts';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
@@ -8,47 +22,47 @@ interface TopBarProps {
   profile: UserProfile;
   activeTab: ViewTab;
   unreadOrdersCount?: number;
-  snowEnabled: boolean;
-  onToggleSnow: () => void;
   onTabChange: (tab: ViewTab) => void;
   onOpenReport: () => void;
   onSwitchProfile: () => void;
+  onOpenSos?: () => void;
 }
 
 export function TopBar({
   profile,
   activeTab,
   unreadOrdersCount = 0,
-  snowEnabled,
-  onToggleSnow,
   onTabChange,
   onOpenReport,
   onSwitchProfile,
+  onOpenSos,
 }: TopBarProps) {
   const { lang, setLang, t, roleLabel, regionName } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const navItems: Array<{ id: ViewTab; label: string; badge?: number }> =
+  const navItems: Array<{ id: ViewTab; label: string; short?: string; icon: LucideIcon; badge?: number }> =
     profile.role === 'citizen'
       ? [
-          { id: 'citizen_report', label: t('Сообщить и 102', 'Xabar va 102') },
-          { id: 'safe_route', label: t('Безопасный путь', 'Xavfsiz yo‘l') },
+          { id: 'citizen_report', label: t('Сообщить и 102', 'Xabar va 102'), short: t('Сообщить', 'Xabar'), icon: Megaphone },
+          { id: 'safe_route', label: t('Безопасный путь', 'Xavfsiz yo‘l'), short: t('Маршрут', 'Yo‘l'), icon: Route },
         ]
       : profile.role === 'officer'
         ? [
-            { id: 'map', label: t('Карта области', 'Hudud xaritasi') },
+            { id: 'map', label: t('Карта области', 'Hudud xaritasi'), short: t('Карта', 'Xarita'), icon: MapIcon },
             {
               id: 'officer_orders',
               label: t('Задания 102', '102 topshiriqlar'),
+              short: t('Задания', 'Topshiriq'),
+              icon: ClipboardList,
               badge: unreadOrdersCount > 0 ? unreadOrdersCount : undefined,
             },
           ]
         : [
-            { id: 'map', label: t('Карта', 'Xarita') },
-            { id: 'incidents', label: t('Инциденты', 'Hodisalar') },
-            { id: 'patrols', label: t('Патрули', 'Patrullar') },
-            { id: 'analytics', label: t('Аналитика', 'Tahlil') },
-            { id: 'about', label: t('О проекте', 'Loyiha haqida') },
+            { id: 'map', label: t('Карта', 'Xarita'), icon: MapIcon },
+            { id: 'incidents', label: t('Инциденты', 'Hodisalar'), icon: ListChecks },
+            { id: 'patrols', label: t('Патрули', 'Patrullar'), icon: ShieldCheck },
+            { id: 'analytics', label: t('Аналитика', 'Tahlil'), icon: BarChart3 },
+            { id: 'about', label: t('О проекте', 'Loyiha haqida'), short: t('О проекте', 'Loyiha'), icon: Info },
           ];
 
   const handleSelect = (tab: ViewTab) => {
@@ -57,16 +71,17 @@ export function TopBar({
   };
 
   return (
+    <>
     <header className="app-topbar sticky top-0 z-40 text-white">
       <div className="mx-auto flex h-[60px] max-w-[1600px] items-center justify-between gap-6 px-4 sm:px-6">
-        {/* Zone 1: Brand mark with tasteful Santa hat */}
+        {/* Zone 1: Brand mark */}
         <button
           type="button"
           onClick={() => handleSelect(navItems[0].id)}
           title={`${roleLabel(profile.role)} · ${regionName(profile.regionId)}`}
           className="btn-tactile inline-flex items-center cursor-pointer"
         >
-          <BrandMark festive={snowEnabled} size="sm" tone="dark" />
+          <BrandMark festive={false} size="sm" tone="dark" />
         </button>
 
         {/* Zone 2: Concise single-line navigation links */}
@@ -138,28 +153,6 @@ export function TopBar({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onToggleSnow}
-            aria-pressed={snowEnabled}
-            aria-label={
-              snowEnabled
-                ? t('Выключить новогодний режим', 'Yangi yil rejimini o‘chirish')
-                : t('Включить новогодний режим', 'Yangi yil rejimini yoqish')
-            }
-            title={
-              snowEnabled
-                ? t('Новогодний стиль вкл.', 'Yangi yil bezagi yoqilgan')
-                : t('Новогодний стиль выкл.', 'Yangi yil bezagi o‘chirilgan')
-            }
-            className={`hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-lg ring-1 shrink-0 cursor-pointer transition-colors ${
-              snowEnabled
-                ? 'bg-[#16B5A3]/20 text-[#5FE3D2] ring-[#16B5A3]/40'
-                : 'bg-white/[0.07] text-white/60 ring-white/10 hover:text-white'
-            }`}
-          >
-            <Snowflake className="h-4 w-4" aria-hidden="true" />
-          </button>
 
           <button
             type="button"
@@ -221,12 +214,12 @@ export function TopBar({
             <span className="truncate">
               {profile.displayName} · {roleLabel(profile.role)}
             </span>
-            <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold shrink-0">
+            <div className="inline-flex items-center rounded-lg bg-white/[0.07] p-0.5 text-[11px] font-semibold ring-1 ring-white/10 shrink-0">
               <button
                 type="button"
                 onClick={() => setLang('ru')}
                 className={`rounded-md px-2 py-0.5 cursor-pointer ${
-                  lang === 'ru' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500'
+                  lang === 'ru' ? 'bg-white text-[#08142B]' : 'text-white/65'
                 }`}
               >
                 RU
@@ -235,7 +228,7 @@ export function TopBar({
                 type="button"
                 onClick={() => setLang('uz')}
                 className={`rounded-md px-2 py-0.5 cursor-pointer ${
-                  lang === 'uz' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500'
+                  lang === 'uz' ? 'bg-white text-[#08142B]' : 'text-white/65'
                 }`}
               >
                 UZ
@@ -269,6 +262,56 @@ export function TopBar({
           </div>
         </nav>
       )}
+
     </header>
+
+      {/* Mobile bottom navigation: thumb-reachable tabs, SOS in the centre for citizens. */}
+      <nav
+        aria-label={t('Нижняя навигация', 'Pastki navigatsiya')}
+        className="mobile-tabbar fixed inset-x-0 bottom-0 z-40 flex items-end px-1 md:hidden"
+      >
+        {(() => {
+          const items = navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelect(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className="mobile-tabbar-btn relative"
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                <span className="max-w-full truncate px-1">{item.short ?? item.label}</span>
+                {typeof item.badge === 'number' && (
+                  <span className="absolute right-[calc(50%-20px)] top-2 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E5384A] px-1 text-[10px] font-bold text-white tabular-nums">
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          });
+          if (profile.role === 'citizen' && onOpenSos) {
+            items.splice(
+              1,
+              0,
+              <div key="sos" className="flex flex-1 flex-col items-center pb-1.5">
+                <button
+                  type="button"
+                  onClick={onOpenSos}
+                  aria-label={t('Экстренный сигнал SOS', 'Favqulodda SOS signali')}
+                  className="mobile-sos cursor-pointer"
+                >
+                  SOS
+                </button>
+                <span className="mt-1 text-[10.5px] font-semibold text-[#FF8F9B]">102</span>
+              </div>
+            );
+          }
+          return items;
+        })()}
+      </nav>
+    </>
   );
 }

@@ -38,6 +38,8 @@ import { ReportIncidentModal } from './components/ReportIncidentModal.tsx';
 import { AddPatrolModal } from './components/AddPatrolModal.tsx';
 import { SendDispatchModal } from './components/SendDispatchModal.tsx';
 import { SosModal } from './components/SosModal.tsx';
+import { WorkspaceSkeleton } from './components/WorkspaceSkeleton.tsx';
+import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 
 const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) ?? '';
 const PROFILE_STORAGE_KEY = 'safemap_user_profile_v1';
@@ -81,10 +83,10 @@ function loadStoredProfile(): UserProfile | null {
 
 function loadSnowPreference(): boolean {
   try {
-    const raw = window.localStorage.getItem(SNOW_STORAGE_KEY);
-    return raw !== '0';
+    // Festive snow is opt-in: an emergency service should open calm and neutral.
+    return window.localStorage.getItem(SNOW_STORAGE_KEY) === '1';
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -109,7 +111,7 @@ export default function App() {
   const fs = useFirestoreSafety(state);
 
   const [snowEnabled, setSnowEnabled] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? loadSnowPreference() : true
+    typeof window !== 'undefined' ? loadSnowPreference() : false
   );
   const [profile, setProfile] = useState<UserProfile | null>(() =>
     typeof window !== 'undefined' ? loadStoredProfile() : null
@@ -543,19 +545,48 @@ export default function App() {
     </div>
   );
 
+  const ToastIcon =
+    toast?.tone === 'error' ? AlertCircle : toast?.tone === 'success' ? CheckCircle2 : Info;
   const toastNode = toast && (
     <div
+      key={toast.id}
       role="status"
       aria-live="polite"
-      className={`toast-enter fixed bottom-4 right-4 z-50 rounded-xl border px-4 py-2.5 text-sm shadow-xl backdrop-blur-md ${
+      className={`toast-host toast-enter fixed bottom-4 left-4 right-4 z-[60] flex items-start gap-3 overflow-hidden rounded-2xl bg-white py-3 pl-3.5 pr-2 text-sm text-slate-900 shadow-xl ring-1 ring-slate-900/5 sm:left-auto sm:right-5 sm:bottom-5 sm:w-[380px] ${
         toast.tone === 'error'
-          ? 'border-red-200 bg-red-50/95 text-red-900'
+          ? 'text-red-700'
           : toast.tone === 'success'
-            ? 'border-emerald-200 bg-emerald-50/95 text-emerald-900'
-            : 'border-slate-200 bg-white/95 text-slate-900'
+            ? 'text-emerald-700'
+            : 'text-blue-700'
       }`}
     >
-      {toast.message}
+      <span
+        className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+          toast.tone === 'error' ? 'bg-red-50' : toast.tone === 'success' ? 'bg-emerald-50' : 'bg-blue-50'
+        }`}
+        aria-hidden="true"
+      >
+        <ToastIcon className="h-4 w-4" />
+      </span>
+      <div className="min-w-0 flex-1 pt-0.5">
+        <div className="text-[13px] font-semibold">
+          {toast.tone === 'error'
+            ? t('Внимание', 'Diqqat')
+            : toast.tone === 'success'
+              ? t('Готово', 'Tayyor')
+              : t('Уведомление', 'Bildirishnoma')}
+        </div>
+        <div className="mt-0.5 text-[13px] leading-snug text-slate-700">{toast.message}</div>
+      </div>
+      <button
+        type="button"
+        onClick={() => setToast(null)}
+        aria-label={t('Закрыть уведомление', 'Bildirishnomani yopish')}
+        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+      >
+        <X className="h-4 w-4" aria-hidden="true" />
+      </button>
+      <span className="toast-progress" aria-hidden="true" />
     </div>
   );
 
@@ -586,17 +617,15 @@ export default function App() {
   const effectiveMinZoom = isOfficer ? 10 : 6;
 
   return (
-    <div className="frost-canvas flex min-h-screen flex-col text-slate-900">
-      <SnowOverlay enabled={snowEnabled} />
+    <div className="frost-canvas has-tabbar flex min-h-screen flex-col text-slate-900">
       {quotaBanner}
 
       <TopBar
         profile={profile}
         activeTab={activeTab}
         unreadOrdersCount={unreadOfficerOrders}
-        snowEnabled={snowEnabled}
-        onToggleSnow={toggleSnow}
         onTabChange={setActiveTab}
+        onOpenSos={() => setSosModalOpen(true)}
         onOpenReport={() => {
           setPickMode(false);
           setReportInitialPoint(null);
@@ -622,12 +651,12 @@ export default function App() {
       )}
 
       {(isLoading || !fs.firestoreReady) && fs.incidents.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center p-8 text-sm text-slate-600">
-          {t(
+        <WorkspaceSkeleton
+          label={t(
             'Загрузка оперативной сводки SafeMap AI...',
             'SafeMap AI tezkor ma’lumotlari yuklanmoqda...'
           )}
-        </div>
+        />
       ) : profile.role === 'citizen' ? (
         activeTab === 'safe_route' ? (
           <SafeRouteView

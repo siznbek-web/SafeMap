@@ -11,7 +11,7 @@ import type {
 } from '../types/safety.ts';
 import { UZBEKISTAN_REGIONS } from './safetyLogic.ts';
 
-const HOURLY_PROFILE = [
+export const HOURLY_PROFILE = [
   0.52, 0.44, 0.39, 0.36, 0.42, 0.56, 0.72, 0.88,
   0.94, 0.91, 0.86, 0.89, 0.95, 0.92, 0.96, 1.02,
   1.12, 1.24, 1.32, 1.28, 1.15, 0.96, 0.78, 0.62,

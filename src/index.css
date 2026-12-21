@@ -1,6 +1,20 @@
 @import "tailwindcss";
 
 @theme {
+  /* One radius scale for every surface (cards, inputs, buttons, modals). */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
+  /* One soft, low-contrast elevation scale. */
+  --shadow-sm: 0 1px 2px rgba(15, 29, 50, 0.06);
+  --shadow-md: 0 1px 2px rgba(15, 29, 50, 0.05), 0 6px 16px -8px rgba(15, 29, 50, 0.16);
+  --shadow-lg: 0 2px 6px rgba(15, 29, 50, 0.05), 0 16px 36px -18px rgba(15, 29, 50, 0.24);
+  --shadow-xl: 0 4px 10px rgba(15, 29, 50, 0.06), 0 28px 60px -28px rgba(15, 29, 50, 0.32);
+  --shadow-2xl: 0 40px 90px -36px rgba(8, 20, 43, 0.45);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --font-sans: "Manrope Variable", "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Unbounded Variable", "Unbounded", "Manrope Variable", -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -361,9 +375,6 @@ h1 { font-family: var(--font-display); font-weight: 600 !important; letter-spaci
 .lp-tel { background: rgba(255,255,255,0.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); transition: background-color 140ms ease; }
 .lp-tel:hover { background: rgba(255,255,255,0.12); }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-}
 @media (max-width: 640px) {
   .lp-label { font-size: 19px; stroke-width: 6px; }
   .lp-label-quiet { display: none; }
@@ -461,3 +472,211 @@ h1 { font-family: var(--font-display); font-weight: 600 !important; letter-spaci
 @media (prefers-reduced-motion: reduce) {
   .lp-hero-cta:hover, .lp-role:hover, .lp-demo-btn:hover { transform: none; }
 }
+
+/* =====================================================================
+   SafeMap AI design system v3 — one set of rules for every screen.
+   Calm motion: opacity + short translate only, ≤ 320ms, one easing curve.
+   ===================================================================== */
+:root {
+  --ds-ink: #0f1d32;
+  --ds-muted: #5a6b82;
+  --ds-line: rgba(15, 29, 50, 0.08);
+  --ds-surface: #ffffff;
+  --ds-surface-soft: #f5f8fc;
+  --ds-primary: #1a4fd6;
+  --ds-primary-hover: #1745bd;
+  --ds-success: #0f7659;
+  --ds-warning: #b45309;
+  --ds-danger: #c81e3a;
+  --ds-forecast: #6d4ed8;
+  --ds-radius-card: 16px;
+  --ds-radius-control: 10px;
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 20px;
+  --ds-space-6: 24px;
+  --ds-shadow-card: 0 0 0 1px rgba(15, 29, 50, 0.06), 0 1px 2px rgba(15, 29, 50, 0.04), 0 12px 28px -20px rgba(15, 29, 50, 0.22);
+  --ds-shadow-raised: 0 0 0 1px rgba(15, 29, 50, 0.06), 0 2px 6px rgba(15, 29, 50, 0.05), 0 22px 48px -24px rgba(15, 29, 50, 0.32);
+  --ds-dur-fast: 140ms;
+  --ds-dur: 220ms;
+  --ds-dur-slow: 320ms;
+}
+
+@layer base {
+html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+body { text-rendering: optimizeLegibility; }
+
+button, a, select, input, textarea, [role="button"] {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: var(--ds-dur-fast);
+  transition-timing-function: ease;
+}
+select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea {
+  border-radius: var(--ds-radius-control);
+}
+select:focus, input:focus, textarea:focus { box-shadow: 0 0 0 4px rgba(26, 79, 214, 0.12); }
+}
+
+/* Surfaces: one card look everywhere (glass kept only for floating panels on the map). */
+.frost-card {
+  background: var(--ds-surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 0;
+  box-shadow: var(--ds-shadow-card);
+  transition: box-shadow var(--ds-dur) var(--ds-ease, ease), transform var(--ds-dur) ease;
+}
+.frost-panel-soft { background: var(--ds-surface-soft); border: 1px solid var(--ds-line); }
+.frost-rail { background: rgba(255, 255, 255, 0.94); border-color: var(--ds-line); }
+.ui-floating {
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: var(--ds-shadow-raised);
+  border-radius: var(--ds-radius-card);
+}
+
+/* Buttons: no jumpy lift on hover, gentle press. */
+.btn-tactile {
+  transition:
+    transform var(--ds-dur-fast) var(--ease-out),
+    box-shadow var(--ds-dur) var(--ease-out),
+    background-color var(--ds-dur-fast) ease,
+    border-color var(--ds-dur-fast) ease,
+    color var(--ds-dur-fast) ease,
+    opacity var(--ds-dur-fast) ease;
+  will-change: auto;
+}
+.btn-tactile:hover:not(:disabled) { transform: none; }
+.btn-tactile:active:not(:disabled) { transform: scale(0.98); transition-duration: 80ms; }
+.lp-demo-btn:hover, .lp-role:hover, .lp-hero-cta:hover { transform: none; }
+.lp-hero-cta:active, .lp-demo-btn:active { transform: scale(0.98); }
+
+/* Motion primitives */
+@keyframes dsFadeUp { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: none; } }
+@keyframes dsFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dsScaleIn { from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes dsSheetUp { from { opacity: 0.6; transform: translate3d(0, 24px, 0); } to { opacity: 1; transform: none; } }
+@keyframes dsShimmer { from { background-position: -320px 0; } to { background-position: 320px 0; } }
+@keyframes dsStatusPop { 0% { box-shadow: 0 0 0 0 currentColor; } 100% { box-shadow: 0 0 0 6px transparent; } }
+@keyframes dsLivePulse { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); } 100% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); } }
+@keyframes dsToastProgress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes dsRowHighlight { from { background-color: rgba(26, 79, 214, 0.1); } to { background-color: transparent; } }
+
+.view-enter { animation: dsFadeUp var(--ds-dur-slow) var(--ease-out) both; }
+.modal-enter { animation: dsScaleIn var(--ds-dur) var(--ease-out) both; }
+.toast-enter { animation: dsFadeUp var(--ds-dur) var(--ease-out) both; }
+.backdrop-enter { animation: dsFade var(--ds-dur) ease both; }
+.sheet-enter { animation: dsSheetUp var(--ds-dur-slow) var(--ease-out) both; }
+@media (min-width: 640px) { .sheet-enter { animation: dsScaleIn var(--ds-dur) var(--ease-out) both; } }
+
+/* Staggered reveal for lists of cards */
+.stagger > * { animation: dsFadeUp var(--ds-dur-slow) var(--ease-out) both; }
+.stagger > *:nth-child(2) { animation-delay: 30ms; }
+.stagger > *:nth-child(3) { animation-delay: 60ms; }
+.stagger > *:nth-child(4) { animation-delay: 90ms; }
+.stagger > *:nth-child(5) { animation-delay: 120ms; }
+.stagger > *:nth-child(6) { animation-delay: 150ms; }
+.stagger > *:nth-child(n+7) { animation-delay: 180ms; }
+
+/* Skeleton loading */
+.skeleton {
+  border-radius: 10px;
+  background: linear-gradient(90deg, #e9eef5 0px, #f5f8fc 160px, #e9eef5 320px);
+  background-size: 640px 100%;
+  animation: dsShimmer 1.4s linear infinite;
+}
+
+/* Status badge: re-keyed on change so it softly "pings" once. */
+.status-badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 600; line-height: 18px; white-space: nowrap; }
+.status-badge::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+.status-changed { animation: dsStatusPop 600ms var(--ease-out) 1; }
+.row-flash { animation: dsRowHighlight 1.2s ease-out 1; }
+
+.live-dot { width: 8px; height: 8px; border-radius: 999px; background: #10b981; animation: dsLivePulse 2s ease-out infinite; }
+.live-dot.is-warn { background: #f59e0b; animation: none; }
+.live-dot.is-off { background: #ef4444; animation: none; }
+
+/* Layer toggle chips (map) */
+.layer-chip {
+  display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 10px;
+  border-radius: 10px; border: 1px solid var(--ds-line); background: #fff;
+  font-size: 12.5px; font-weight: 600; color: #334155; cursor: pointer; text-align: left;
+}
+.layer-chip:hover { border-color: rgba(26, 79, 214, 0.3); }
+.layer-chip[aria-pressed="true"] { background: #eef3ff; border-color: rgba(26, 79, 214, 0.35); color: #0f1d32; }
+.layer-chip[aria-pressed="false"] { color: #94a3b8; }
+.layer-chip[aria-pressed="false"] .layer-swatch { filter: grayscale(1); opacity: 0.45; }
+.layer-swatch { width: 10px; height: 10px; border-radius: 999px; flex: none; transition: filter var(--ds-dur) ease, opacity var(--ds-dur) ease; }
+
+/* Segmented control */
+.segmented { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: #eef2f7; }
+.segmented > button { border-radius: 9px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; color: #52647c; cursor: pointer; white-space: nowrap; }
+.segmented > button:hover { color: #0f1d32; }
+.segmented > button[aria-pressed="true"] { background: #fff; color: #0f1d32; box-shadow: 0 1px 2px rgba(15, 29, 50, 0.1), 0 0 0 1px rgba(15, 29, 50, 0.04); }
+
+/* Fact vs forecast — forecast is always violet + hatched, never confused with confirmed events. */
+.tag-fact, .tag-forecast, .tag-demo {
+  display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 8px;
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
+}
+.tag-fact { background: #e7f6ef; color: #0b6b4f; }
+.tag-forecast { background: #f1edff; color: #5b3fc4; box-shadow: inset 0 0 0 1px rgba(109, 78, 216, 0.25); }
+.tag-demo { background: #fff4e0; color: #9a5b00; }
+.hatch-forecast {
+  background-color: #ece7ff;
+  background-image: repeating-linear-gradient(135deg, rgba(109, 78, 216, 0.38) 0 2px, transparent 2px 7px);
+  box-shadow: inset 0 0 0 1px rgba(109, 78, 216, 0.45);
+}
+
+/* KPI card */
+.kpi-card { position: relative; overflow: hidden; border-radius: var(--ds-radius-card); background: #fff; box-shadow: var(--ds-shadow-card); padding: 18px 18px 16px; }
+.kpi-card .kpi-value { font-family: var(--font-display); font-size: 34px; line-height: 1; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.kpi-card .kpi-accent { position: absolute; inset: 0 auto 0 0; width: 3px; }
+
+/* Severity edge on list cards */
+.sev-edge { position: relative; }
+.sev-edge::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--sev, #94a3b8); }
+
+/* Toasts */
+.toast-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; transform-origin: left; background: currentColor; opacity: 0.35; animation: dsToastProgress 4.6s linear forwards; }
+
+/* Mobile bottom navigation */
+.mobile-tabbar {
+  background: rgba(8, 20, 43, 0.97);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding-bottom: env(safe-area-inset-bottom);
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.06), 0 -12px 30px -18px rgba(8, 20, 43, 0.8);
+}
+.mobile-tabbar-btn { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 58px; font-size: 11px; font-weight: 600; color: #8fa3c4; cursor: pointer; }
+.mobile-tabbar-btn[aria-current="page"] { color: #fff; }
+.mobile-tabbar-btn[aria-current="page"] svg { color: #5fe3d2; }
+.mobile-sos {
+  display: inline-flex; height: 56px; width: 56px; margin-top: -18px; align-items: center; justify-content: center; border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #ff6b7b, #e5384a 60%, #c81e3a);
+  color: #fff; font-weight: 800; font-size: 13px; letter-spacing: 0.02em;
+  box-shadow: 0 0 0 4px rgba(8, 20, 43, 0.97), 0 10px 24px -6px rgba(229, 56, 74, 0.8);
+}
+.mobile-sos:active { transform: scale(0.96); }
+@media (max-width: 767px) {
+  .has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .toast-host { bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
+}
+
+/* Map legend */
+.map-legend { font-size: 11.5px; color: #334155; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .skeleton { animation: none; }
+  .live-dot { animation: none; }
+  .stagger > *, .view-enter, .modal-enter, .toast-enter, .sheet-enter, .backdrop-enter { animation: none !important; }
+}
+
+/* Scroll reveal (landing) — content stays visible without JS via .is-revealed fallback. */
+.reveal { opacity: 0; transform: translate3d(0, 14px, 0); transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out); }
+.reveal.is-revealed { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } }

@@ -14,6 +14,7 @@ import {
   SEVERITY_LABELS,
   UZBEKISTAN_REGIONS,
 } from '../utils/safetyLogic.ts';
+import { ConfirmButton, IncidentStatusBadge, SEVERITY_TONE } from './ui.tsx';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
 
 interface IncidentsViewProps {
@@ -126,7 +127,7 @@ export function IncidentsView({
 
       {/* Filter Bar */}
       <div className="frost-card mt-5 flex flex-wrap items-center gap-3 rounded-2xl p-3">
-        <div className="relative min-w-[220px] flex-1">
+        <div className="relative w-full min-w-[220px] flex-1 sm:w-auto">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
             aria-hidden="true"
@@ -145,7 +146,7 @@ export function IncidentsView({
           aria-label={t('Фильтр по региону', 'Hudud bo‘yicha filtr')}
           value={regionId}
           onChange={(e) => setRegionId(e.target.value)}
-          className="rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+          className="min-w-0 flex-1 basis-[calc(50%-6px)] rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none sm:flex-none sm:basis-auto"
         >
           {UZBEKISTAN_REGIONS.map((r) => (
             <option key={r.id} value={r.id}>
@@ -158,7 +159,7 @@ export function IncidentsView({
           aria-label={t('Фильтр по категории', 'Toifa bo‘yicha filtr')}
           value={category}
           onChange={(e) => setCategory(e.target.value as 'all' | IncidentCategory)}
-          className="rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+          className="min-w-0 flex-1 basis-[calc(50%-6px)] rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none sm:flex-none sm:basis-auto"
         >
           <option value="all">{t('Все категории', 'Barcha toifalar')}</option>
           {(Object.keys(CATEGORY_LABELS) as IncidentCategory[]).map((key) => (
@@ -172,7 +173,7 @@ export function IncidentsView({
           aria-label={t('Фильтр по уровню опасности', 'Xavf darajasi bo‘yicha filtr')}
           value={severity}
           onChange={(e) => setSeverity(e.target.value as 'all' | SeverityLevel)}
-          className="rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+          className="min-w-0 flex-1 basis-[calc(50%-6px)] rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none sm:flex-none sm:basis-auto"
         >
           <option value="all">{t('Любой риск', 'Har qanday xavf')}</option>
           {(Object.keys(SEVERITY_LABELS) as SeverityLevel[]).map((key) => (
@@ -186,7 +187,7 @@ export function IncidentsView({
           aria-label={t('Фильтр по статусу', 'Holat bo‘yicha filtr')}
           value={status}
           onChange={(e) => setStatus(e.target.value as 'all' | IncidentStatus)}
-          className="rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+          className="min-w-0 flex-1 basis-[calc(50%-6px)] rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none sm:flex-none sm:basis-auto"
         >
           <option value="all">{t('Все статусы', 'Barcha holatlar')}</option>
           {(Object.keys(INCIDENT_STATUS_LABELS) as IncidentStatus[]).map((key) => (
@@ -197,8 +198,88 @@ export function IncidentsView({
         </select>
       </div>
 
+      {/* Mobile: readable cards instead of a wide table */}
+      <ul className="stagger mt-4 space-y-2.5 md:hidden">
+        {filtered.length === 0 ? (
+          <li className="frost-card rounded-2xl px-4 py-10 text-center text-sm text-slate-500">
+            {t('По выбранным параметрам происшествия не найдены.', 'Tanlangan parametrlar bo‘yicha hodisalar topilmadi.')}
+          </li>
+        ) : (
+          filtered.map((item) => {
+            const assignedPatrol = item.assignedPatrolId
+              ? patrols.find((p) => p.id === item.assignedPatrolId)
+              : undefined;
+            const isOpen = item.status === 'new' || item.status === 'in_progress';
+            return (
+              <li
+                key={item.id}
+                className="frost-card sev-edge rounded-2xl p-4"
+                style={{ ['--sev' as string]: SEVERITY_TONE[item.severity].hex }}
+              >
+                <div className="flex items-center justify-between gap-2 text-[11.5px] text-slate-500">
+                  <span className="flex items-center gap-1.5">
+                    <span className={`font-semibold ${SEVERITY_TONE[item.severity].text}`}>{severityLabel(item.severity)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{formatRelativeTime(item.reportedAt)}</span>
+                  </span>
+                  <IncidentStatusBadge status={item.status} label={incidentStatusLabel(item.status)} />
+                </div>
+                <div className="mt-1.5 text-[15px] font-semibold leading-snug text-slate-900">{item.title}</div>
+                <div className="mt-0.5 text-[13px] text-slate-500">
+                  {regionName(item.regionId)} · {item.address}
+                </div>
+                <div className="mt-2 text-[12.5px] text-slate-600">
+                  {assignedPatrol ? (
+                    <span className="inline-flex items-center gap-1 font-medium text-blue-700">
+                      <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                      {assignedPatrol.callsign}
+                      {item.estimatedEtaMinutes ? ` · ~${item.estimatedEtaMinutes} ${t('мин', 'daq')}` : ''}
+                    </span>
+                  ) : (
+                    <span className="text-slate-400">{t('Экипаж не назначен', 'Ekipaj biriktirilmagan')}</span>
+                  )}
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onFocusOnMap(item)}
+                    className="btn-tactile inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white text-[13px] font-semibold text-slate-800 cursor-pointer"
+                  >
+                    <MapPin className="h-4 w-4" aria-hidden="true" />
+                    {t('На карте', 'Xaritada')}
+                  </button>
+                  {!assignedPatrol && isOpen ? (
+                    <button
+                      type="button"
+                      onClick={() => void onDispatchNearest(item.id)}
+                      className="btn-tactile btn-primary-frost inline-flex h-11 items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold cursor-pointer"
+                    >
+                      <Navigation className="h-4 w-4" aria-hidden="true" />
+                      {t('Назначить', 'Yuborish')}
+                    </button>
+                  ) : (
+                    <select
+                      aria-label={`${t('Статус инцидента', 'Hodisa holati')} ${item.id}`}
+                      value={item.status}
+                      onChange={(e) => void onUpdateStatus(item.id, e.target.value as IncidentStatus)}
+                      className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-900"
+                    >
+                      {(Object.keys(INCIDENT_STATUS_LABELS) as IncidentStatus[]).map((st) => (
+                        <option key={st} value={st}>
+                          {incidentStatusLabel(st)}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              </li>
+            );
+          })
+        )}
+      </ul>
+
       {/* Data Table */}
-      <div className="frost-card mt-4 overflow-hidden rounded-2xl">
+      <div className="frost-card mt-4 hidden overflow-hidden rounded-2xl md:block">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200/70 text-sm">
             <thead className="bg-slate-50/75 text-left text-xs font-medium text-slate-600">
@@ -228,7 +309,7 @@ export function IncidentsView({
                     ? patrols.find((p) => p.id === item.assignedPatrolId)
                     : undefined;
                   return (
-                    <tr key={item.id} className="transition-colors hover:bg-blue-50/35">
+                    <tr key={item.id} className="transition-colors hover:bg-blue-50/40">
                       <td className="px-4 py-3 font-mono text-xs text-slate-600 whitespace-nowrap tabular-nums">
                         {item.id}
                       </td>
@@ -256,7 +337,8 @@ export function IncidentsView({
                         {regionName(item.regionId)}
                       </td>
                       <td className="px-4 py-3 text-xs whitespace-nowrap">
-                        <span className={SEVERITY_TEXT_CLASS[item.severity]}>
+                        <span className={`inline-flex items-center gap-1.5 font-semibold ${SEVERITY_TEXT_CLASS[item.severity]}`}>
+                          <span className="h-2 w-2 rounded-full" style={{ background: SEVERITY_TONE[item.severity].hex }} aria-hidden="true" />
                           {severityLabel(item.severity)}
                         </span>
                       </td>
@@ -313,15 +395,14 @@ export function IncidentsView({
                                 <Navigation className="h-3.5 w-3.5" />
                               </button>
                             )}
-                          <button
-                            type="button"
-                            onClick={() => void onDelete(item.id)}
-                            aria-label={`${t('Удалить инцидент', 'Hodisani o‘chirish')} ${item.id}`}
-                            title={t('Удалить', 'O‘chirish')}
-                            className="btn-tactile inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white/90 text-slate-500 hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                          <ConfirmButton
+                            onConfirm={() => onDelete(item.id)}
+                            confirmLabel={<span className="px-1 text-[11px] font-semibold">{t('Удалить?', 'O‘chirish?')}</span>}
+                            className="btn-tactile inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-slate-200 bg-white/90 text-slate-500 hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                            armedClassName="!border-red-300 !bg-red-600 !text-white"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                            <Trash2 className="h-3.5 w-3.5" aria-label={`${t('Удалить инцидент', 'Hodisani o‘chirish')} ${item.id}`} />
+                          </ConfirmButton>
                         </div>
                       </td>
                     </tr>

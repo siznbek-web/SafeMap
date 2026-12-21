@@ -250,7 +250,7 @@ export function ReportIncidentModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"
+      className="backdrop-enter fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-[3px] sm:items-center sm:p-4"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -260,7 +260,7 @@ export function ReportIncidentModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="report-incident-title"
-        className="modal-enter frost-card flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white/95"
+        className="sheet-enter frost-card rounded-b-none sm:rounded-b-2xl flex max-h-[94vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white/95"
       >
         <div className="flex items-center justify-between border-b border-slate-200/70 px-5 py-4">
           <div>
