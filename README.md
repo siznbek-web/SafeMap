@@ -96,6 +96,8 @@ npm run lint    # tsc --noEmit
 
 Сайту нужен сервер (Express + WebSocket для живых обновлений, загрузка фото, запросы к Gemini), поэтому он размещается как Node-сервис, а не как статическая страница.
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/siznbek-web/SafeMap)
+
 В репозитории есть [`render.yaml`](render.yaml) для бесплатного тарифа [Render](https://render.com): **New → Blueprint →** выбрать этот репозиторий и заполнить ключи. Сборка: `npm ci --include=dev && npm run build`, запуск: `npm start`.
 
 ## Безопасность
