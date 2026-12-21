@@ -494,8 +494,8 @@ export function AboutRoiView({
           </ul>
           <p className="mt-4 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
             {t(
-              'Авторское право: собственная разработка команды SafeMap AI (Apache-2.0). Картографическая основа: Google Maps Platform. Стек: TypeScript, React, Express, WebSockets, Firestore, Gemini AI.',
-              'Mualliflik huquqi: SafeMap AI jamoasining shaxsiy ishlanmasi (Apache-2.0). Xarita asosi: Google Maps Platform. Texnologiyalar: TypeScript, React, Express, WebSockets, Firestore, Gemini AI.'
+              'Авторское право: собственная разработка команды SafeMap AI (Apache-2.0). Картографическая основа: OpenStreetMap (CARTO), маршруты OSRM, поиск Nominatim. Стек: TypeScript, React, Express, WebSockets, Firestore, Gemini AI.',
+              'Mualliflik huquqi: SafeMap AI jamoasining shaxsiy ishlanmasi (Apache-2.0). Xarita asosi: OpenStreetMap (CARTO), marshrutlar OSRM, qidiruv Nominatim. Texnologiyalar: TypeScript, React, Express, WebSockets, Firestore, Gemini AI.'
             )}
           </p>
         </section>

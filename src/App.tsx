@@ -41,7 +41,8 @@ import { SosModal } from './components/SosModal.tsx';
 import { WorkspaceSkeleton } from './components/WorkspaceSkeleton.tsx';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 
-const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) ?? '';
+// The map runs on OpenStreetMap tiles (no key, no quota); the value only marks the map as enabled.
+const MAPS_API_KEY = 'openstreetmap';
 const PROFILE_STORAGE_KEY = 'safemap_user_profile_v1';
 const SNOW_STORAGE_KEY = 'safemap_snow_enabled_v1';
 

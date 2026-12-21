@@ -3,7 +3,7 @@ import {
   AdvancedMarker,
   APIProvider,
   Map as GoogleMap,
-} from '@vis.gl/react-google-maps';
+} from '../lib/osmMap.tsx';
 import {
   AlertTriangle,
   Car,

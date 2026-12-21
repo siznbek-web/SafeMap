@@ -46,7 +46,7 @@ export default defineConfig(() => {
           codeSplitting: {
             groups: [
               { name: 'firebase', test: /node_modules[\\/](@firebase|firebase)/ },
-              { name: 'maps', test: /node_modules[\\/](@vis\.gl|@googlemaps)/ },
+              { name: 'maps', test: /node_modules[\\/]leaflet/ },
               { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
             ],
           },

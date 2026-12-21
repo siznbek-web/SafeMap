@@ -1,11 +1,6 @@
-/// <reference types="google.maps" />
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AdvancedMarker,
-  APIProvider,
-  Map as GoogleMap,
-  useMapsLibrary,
-} from '@vis.gl/react-google-maps';
+import { AdvancedMarker, Map as GoogleMap } from '../lib/osmMap.tsx';
+import { computeOsrmRoutes, searchPlaces, type PlaceSuggestion } from '../lib/osmServices.ts';
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -81,21 +76,6 @@ function isInsideUzbekistan(pt: LatLngPoint): boolean {
   );
 }
 
-function toLatLngPoint(val: unknown): LatLngPoint | null {
-  if (!val || typeof val !== 'object') return null;
-  const obj = val as { lat?: number | (() => number); lng?: number | (() => number) };
-  const lat = typeof obj.lat === 'function' ? obj.lat() : obj.lat;
-  const lng = typeof obj.lng === 'function' ? obj.lng() : obj.lng;
-  if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng)) {
-    return null;
-  }
-  return { lat, lng };
-}
-
-function stripHtmlTags(raw: string): string {
-  return raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-}
-
 interface PlacesInputBoxProps {
   label: string;
   placeholder: string;
@@ -110,16 +90,14 @@ function PlacesInputBox({
   onSelectPlace,
   regionBiasCenter,
 }: PlacesInputBoxProps) {
-  const placesLib = useMapsLibrary('places');
+  const { lang } = useLanguage();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<google.maps.places.AutocompleteSuggestion[]>([]);
+  const [items, setItems] = useState<PlaceSuggestion[]>([]);
   const [loading, setLoading] = useState(false);
-  const sessionTokenRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
   const lastQueryRef = useRef('');
 
   useEffect(() => {
-    if (!placesLib) return;
     const trimmed = query.trim();
     if (trimmed.length < 3) {
       setItems([]);
@@ -128,63 +106,35 @@ function PlacesInputBox({
     }
     if (lastQueryRef.current === trimmed) return;
 
-    let cancelled = false;
+    const ctrl = new AbortController();
+    // Debounce keeps us well within Nominatim's 1 request/second policy.
     const timer = window.setTimeout(async () => {
       try {
         lastQueryRef.current = trimmed;
         setLoading(true);
-        if (!sessionTokenRef.current) {
-          sessionTokenRef.current = new placesLib.AutocompleteSessionToken();
-        }
-        const res = await placesLib.AutocompleteSuggestion.fetchAutocompleteSuggestions({
-          input: trimmed,
-          sessionToken: sessionTokenRef.current,
-          includedRegionCodes: ['uz'],
-          locationBias: {
-            center: regionBiasCenter,
-            radius: 30000,
-          },
-        });
-        if (!cancelled) {
-          setItems((res.suggestions ?? []).slice(0, 5));
-          setOpen(true);
-        }
+        const res = await searchPlaces(trimmed, regionBiasCenter, lang === 'uz' ? 'uz' : 'ru', ctrl.signal);
+        setItems(res);
+        setOpen(true);
       } catch {
-        if (!cancelled) {
-          setItems([]);
-        }
+        if (!ctrl.signal.aborted) setItems([]);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!ctrl.signal.aborted) setLoading(false);
       }
-    }, 320);
+    }, 650);
 
     return () => {
-      cancelled = true;
+      ctrl.abort();
       window.clearTimeout(timer);
     };
-  }, [placesLib, query, regionBiasCenter.lat, regionBiasCenter.lng]);
+  }, [query, regionBiasCenter.lat, regionBiasCenter.lng, lang]);
 
-  const handlePick = async (suggestion: google.maps.places.AutocompleteSuggestion) => {
-    try {
-      const prediction = suggestion.placePrediction;
-      if (!prediction) return;
-      const place = prediction.toPlace();
-      await place.fetchFields({ fields: ['location', 'displayName', 'formattedAddress'] });
-      sessionTokenRef.current = null;
-      const loc = toLatLngPoint(place.location);
-      const display = String(place.displayName ?? place.formattedAddress ?? query).trim();
-      if (loc) {
-        onSelectPlace(loc, display);
-        setQuery(display);
-        setOpen(false);
-        setItems([]);
-      }
-    } catch {
-      setOpen(false);
-    }
+  const handlePick = (suggestion: PlaceSuggestion) => {
+    onSelectPlace(suggestion.point, suggestion.mainText);
+    setQuery(suggestion.mainText);
+    lastQueryRef.current = suggestion.mainText;
+    setOpen(false);
+    setItems([]);
   };
-
-  if (!placesLib) return null;
 
   return (
     <div className="relative mt-2">
@@ -217,32 +167,24 @@ function PlacesInputBox({
         </button>
       )}
       {open && items.length > 0 && (
-        <ul className="absolute left-0 right-0 top-full z-40 mt-1 max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
-          {items.map((sug, idx) => {
-            const pred = sug.placePrediction;
-            if (!pred) return null;
-            const mainText = pred.mainText?.text ?? pred.text?.text ?? '';
-            const secText = pred.secondaryText?.text ?? '';
-            return (
-              <li key={`${pred.placeId ?? idx}`}>
-                <button
-                  type="button"
-                  onClick={() => void handlePick(sug)}
-                  className="block w-full px-3 py-1.5 text-left text-xs hover:bg-blue-50 cursor-pointer"
-                >
-                  <div className="font-medium text-slate-900 line-clamp-1">{mainText}</div>
-                  {secText && (
-                    <div className="text-[11px] text-slate-500 line-clamp-1">{secText}</div>
-                  )}
-                </button>
-              </li>
-            );
-          })}
+        <ul className="view-enter absolute left-0 right-0 top-full z-40 mt-1 max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+          {items.map((sug) => (
+            <li key={sug.id}>
+              <button
+                type="button"
+                onClick={() => handlePick(sug)}
+                className="block w-full px-3 py-1.5 text-left text-xs hover:bg-blue-50 cursor-pointer"
+              >
+                <div className="font-medium text-slate-900 line-clamp-1">{sug.mainText}</div>
+                {sug.secondaryText && (
+                  <div className="text-[11px] text-slate-500 line-clamp-1">{sug.secondaryText}</div>
+                )}
+              </button>
+            </li>
+          ))}
         </ul>
       )}
-      {loading && (
-        <span className="sr-only">Searching...</span>
-      )}
+      {loading && <span className="sr-only">Searching...</span>}
     </div>
   );
 }
@@ -260,7 +202,6 @@ function RealRoutesFetcher({
   mode,
   onResult,
 }: RealRoutesFetcherProps) {
-  const routesLib = useMapsLibrary('routes');
   const onResultRef = useRef(onResult);
   onResultRef.current = onResult;
   const lastKeyRef = useRef('');
@@ -268,91 +209,28 @@ function RealRoutesFetcher({
   const reqKey = `${origin.lat.toFixed(4)},${origin.lng.toFixed(4)}->${destination.lat.toFixed(4)},${destination.lng.toFixed(4)}:${mode}`;
 
   useEffect(() => {
-    if (!routesLib || !routesLib.Route?.computeRoutes) return;
     if (lastKeyRef.current === reqKey) return;
     lastKeyRef.current = reqKey;
 
-    let cancelled = false;
+    const ctrl = new AbortController();
     onResultRef.current(null, 'loading');
 
-    const travelMode = (mode === 'walk'
-      ? 'WALKING'
-      : 'DRIVING') as google.maps.TravelMode;
-
-    routesLib.Route.computeRoutes({
-      origin: { lat: origin.lat, lng: origin.lng },
-      destination: { lat: destination.lat, lng: destination.lng },
-      travelMode,
-      computeAlternativeRoutes: true,
-      fields: ['path', 'distanceMeters', 'durationMillis', 'viewport', 'legs'],
-    })
-      .then((res) => {
-        if (cancelled) return;
-        const routes = res?.routes ?? [];
-        if (routes.length === 0) {
-          onResultRef.current(null, 'fallback');
-          return;
-        }
-
-        const parsed: RawComputedRoute[] = routes
-          .map((rt) => {
-            const rawPath = (rt as { path?: unknown[] }).path ?? [];
-            const points = rawPath
-              .map(toLatLngPoint)
-              .filter((p): p is LatLngPoint => p !== null);
-
-            const legs = ((rt as { legs?: Array<{ steps?: Array<{ instructions?: string; navigationInstruction?: { instructions?: string }; distanceMeters?: number; durationMillis?: number }> }> }).legs) ?? [];
-            const steps: RouteStepInstruction[] = [];
-            for (const leg of legs) {
-              for (const step of leg.steps ?? []) {
-                const text =
-                  step.instructions ??
-                  step.navigationInstruction?.instructions ??
-                  '';
-                const clean = stripHtmlTags(text);
-                if (clean) {
-                  steps.push({
-                    instruction: clean,
-                    distanceMeters:
-                      typeof step.distanceMeters === 'number'
-                        ? Math.round(step.distanceMeters)
-                        : undefined,
-                    durationSeconds:
-                      typeof step.durationMillis === 'number'
-                        ? Math.round(step.durationMillis / 1000)
-                        : undefined,
-                  });
-                }
-              }
-            }
-
-            return {
-              points,
-              distanceMeters: Number((rt as { distanceMeters?: number }).distanceMeters ?? 0),
-              durationSeconds: Math.round(
-                Number((rt as { durationMillis?: number }).durationMillis ?? 0) / 1000
-              ),
-              steps,
-            };
-          })
-          .filter((r) => r.points.length >= 2);
-
-        if (parsed.length === 0) {
-          onResultRef.current(null, 'fallback');
-          return;
-        }
-        onResultRef.current(parsed, 'ok');
+    computeOsrmRoutes(origin, destination, mode, ctrl.signal)
+      .then((routes) => {
+        if (ctrl.signal.aborted) return;
+        const parsed: RawComputedRoute[] = routes.filter((r) => r.points.length >= 2);
+        onResultRef.current(parsed.length ? parsed : null, parsed.length ? 'ok' : 'fallback');
       })
       .catch(() => {
-        if (!cancelled) {
-          onResultRef.current(null, 'fallback');
-        }
+        if (!ctrl.signal.aborted) onResultRef.current(null, 'fallback');
       });
 
     return () => {
-      cancelled = true;
+      ctrl.abort();
+      lastKeyRef.current = '';
     };
-  }, [routesLib, reqKey, origin.lat, origin.lng, destination.lat, destination.lng, mode]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reqKey]);
 
   return null;
 }
@@ -618,7 +496,7 @@ function SafeRouteInner({
             </span>
             <span className="font-mono text-[10px] text-slate-500">
               {routeEngineState === 'ok'
-                ? 'Google Routes'
+                ? 'OpenStreetMap · OSRM'
                 : routeEngineState === 'loading'
                   ? t('расчёт...', 'hisob...')
                   : t('коридор', 'koridor')}
@@ -629,8 +507,8 @@ function SafeRouteInner({
           </h1>
           <p className="mt-1 text-xs leading-relaxed text-slate-600">
             {t(
-              'Живой GPS-трекинг, поиск адресов и реальные маршруты Google Maps с оценкой риска по пути.',
-              'Jonli GPS kuzatuvi, manzil qidirish va xavf bahosi bilan haqiqiy Google Maps marshrutlari.'
+              'Живой GPS-трекинг, поиск адресов и реальные маршруты по дорогам OpenStreetMap с оценкой риска по пути.',
+              'Jonli GPS kuzatuvi, manzil qidirish va xavf bahosi bilan OpenStreetMap yo‘llari bo‘yicha haqiqiy marshrutlar.'
             )}
           </p>
 
@@ -959,7 +837,7 @@ function SafeRouteInner({
             </div>
           )}
 
-          {/* Turn-by-turn directions when returned by Google Routes */}
+          {/* Turn-by-turn directions when returned by the routing engine */}
           {activeSteps.length > 0 && (
             <div className="px-5 py-3.5">
               <button
@@ -1159,19 +1037,5 @@ function SafeRouteInner({
 export function SafeRouteView(props: SafeRouteViewProps) {
   const { lang } = useLanguage();
   const [initialMapLang] = useState<'ru' | 'uz'>(() => (lang === 'uz' ? 'uz' : 'ru'));
-
-  if (!props.mapsApiKey || props.mapsQuotaExceeded) {
-    return <SafeRouteInner {...props} initialMapLang={initialMapLang} />;
-  }
-
-  return (
-    <APIProvider
-      apiKey={props.mapsApiKey}
-      libraries={['marker', 'routes', 'places']}
-      language={initialMapLang}
-      region="UZ"
-    >
-      <SafeRouteInner {...props} initialMapLang={initialMapLang} />
-    </APIProvider>
-  );
+  return <SafeRouteInner {...props} initialMapLang={initialMapLang} />;
 }
