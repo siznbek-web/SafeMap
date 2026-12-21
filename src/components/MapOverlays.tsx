@@ -1,6 +1,6 @@
-/// <reference types="google.maps" />
 import { useEffect, useRef, useState } from 'react';
-import { useMap } from '@vis.gl/react-google-maps';
+import L from 'leaflet';
+import { flyMapTo, useMap } from '../lib/osmMap.tsx';
 import type { Incident, LatLngPoint, RiskZone } from '../types/safety.ts';
 
 interface RiskZoneCircleProps {
@@ -16,40 +16,31 @@ const RISK_STYLE = {
 
 export function RiskZoneCircle({ zone, onSelect }: RiskZoneCircleProps) {
   const map = useMap();
-  const circleRef = useRef<google.maps.Circle | null>(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
   useEffect(() => {
-    if (!map || typeof google === 'undefined' || !google.maps?.Circle) {
-      return;
-    }
-
+    if (!map) return;
     const palette = RISK_STYLE[zone.riskLevel];
-    const circle = new google.maps.Circle({
-      map,
-      center: { lat: zone.center.lat, lng: zone.center.lng },
+    const circle = L.circle([zone.center.lat, zone.center.lng], {
       radius: zone.radiusMeters,
-      strokeColor: palette.stroke,
-      strokeOpacity: 0.65,
-      strokeWeight: 1.5,
+      color: palette.stroke,
+      opacity: 0.7,
+      weight: 1.5,
+      dashArray: '4 4',
       fillColor: palette.fill,
       fillOpacity: palette.opacity,
-      clickable: Boolean(onSelectRef.current),
-      zIndex: zone.riskLevel === 'high' ? 3 : zone.riskLevel === 'medium' ? 2 : 1,
-    });
-
-    const listener = circle.addListener('click', () => {
+      interactive: Boolean(onSelectRef.current),
+      className: 'osm-risk-zone',
+    }).addTo(map);
+    circle.on('click', (e) => {
+      L.DomEvent.stop(e);
       onSelectRef.current?.(zone);
     });
-
-    circleRef.current = circle;
-
     return () => {
-      listener.remove();
-      circle.setMap(null);
-      circleRef.current = null;
+      circle.remove();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, zone.center.lat, zone.center.lng, zone.radiusMeters, zone.riskLevel]);
 
   return null;
@@ -59,46 +50,28 @@ interface HeatmapLayerOverlayProps {
   incidents: Incident[];
 }
 
-/**
- * Multi-ring radial heatmap overlay built with native google.maps.Circle instances.
- * Works reliably without deprecated visualization.HeatmapLayer or WebGL2.
- */
+/** Soft multi-ring radial heatmap drawn with plain circles (no plugin needed). */
 export function HeatmapLayerOverlay({ incidents }: HeatmapLayerOverlayProps) {
   const map = useMap();
-  const circlesRef = useRef<google.maps.Circle[]>([]);
   const [zoom, setZoom] = useState<number>(12);
 
   useEffect(() => {
     if (!map) return;
-    setZoom(map.getZoom() ?? 12);
-    const listener = map.addListener('zoom_changed', () => {
-      setZoom(map.getZoom() ?? 12);
-    });
+    const update = () => setZoom(Math.round(map.getZoom()));
+    update();
+    map.on('zoomend', update);
     return () => {
-      listener.remove();
+      map.off('zoomend', update);
     };
   }, [map]);
 
   useEffect(() => {
-    // Cleanup prior instances before redrawing.
-    for (const c of circlesRef.current) {
-      c.setMap(null);
-    }
-    circlesRef.current = [];
-
-    if (!map || typeof google === 'undefined' || !google.maps?.Circle) {
-      return;
-    }
-
-    // Scale softly on country-wide overview zooms so risk density remains visible across Uzbekistan.
+    if (!map) return;
     const zoomScale =
       zoom <= 6 ? 18 : zoom === 7 ? 10 : zoom === 8 ? 5.5 : zoom === 9 ? 2.8 : zoom === 10 ? 1.7 : 1;
-
-    const created: google.maps.Circle[] = [];
+    const group = L.layerGroup();
     for (const inc of incidents) {
-      const weight =
-        (inc.severity === 'high' ? 1.35 : inc.severity === 'medium' ? 1.0 : 0.72) *
-        zoomScale;
+      const weight = (inc.severity === 'high' ? 1.35 : inc.severity === 'medium' ? 1.0 : 0.72) * zoomScale;
       const rings =
         inc.severity === 'high'
           ? [
@@ -116,29 +89,19 @@ export function HeatmapLayerOverlay({ incidents }: HeatmapLayerOverlayProps) {
                 { radius: 1600 * weight, color: '#38BDF8', opacity: 0.06 },
                 { radius: 850 * weight, color: '#0EA5E9', opacity: 0.12 },
               ];
-
       for (const ring of rings) {
-        const circle = new google.maps.Circle({
-          map,
-          center: { lat: inc.location.lat, lng: inc.location.lng },
+        L.circle([inc.location.lat, inc.location.lng], {
           radius: ring.radius,
-          strokeWeight: 0,
+          stroke: false,
           fillColor: ring.color,
           fillOpacity: ring.opacity,
-          clickable: false,
-          zIndex: 0,
-        });
-        created.push(circle);
+          interactive: false,
+        }).addTo(group);
       }
     }
-
-    circlesRef.current = created;
-
+    group.addTo(map);
     return () => {
-      for (const c of circlesRef.current) {
-        c.setMap(null);
-      }
-      circlesRef.current = [];
+      group.remove();
     };
   }, [map, incidents, zoom]);
 
@@ -151,48 +114,28 @@ interface DispatchRoutePolylineProps {
   highlighted?: boolean;
 }
 
-export function DispatchRoutePolyline({
-  from,
-  to,
-  highlighted = false,
-}: DispatchRoutePolylineProps) {
+export function DispatchRoutePolyline({ from, to, highlighted = false }: DispatchRoutePolylineProps) {
   const map = useMap();
-  const lineRef = useRef<google.maps.Polyline | null>(null);
 
   useEffect(() => {
-    if (!map || typeof google === 'undefined' || !google.maps?.Polyline) {
-      return;
-    }
-
-    const polyline = new google.maps.Polyline({
-      map,
-      path: [
-        { lat: from.lat, lng: from.lng },
-        { lat: to.lat, lng: to.lng },
+    if (!map) return;
+    const line = L.polyline(
+      [
+        [from.lat, from.lng],
+        [to.lat, to.lng],
       ],
-      strokeColor: highlighted ? '#1D4ED8' : '#2563EB',
-      strokeOpacity: highlighted ? 0.92 : 0.65,
-      strokeWeight: highlighted ? 3.5 : 2,
-      icons: [
-        {
-          icon: {
-            path: 'M 0,-1 0,1',
-            strokeOpacity: 1,
-            scale: highlighted ? 3 : 2,
-          },
-          offset: '0',
-          repeat: '12px',
-        },
-      ],
-      geodesic: true,
-      zIndex: highlighted ? 5 : 2,
-    });
-
-    lineRef.current = polyline;
-
+      {
+        color: highlighted ? '#1D4ED8' : '#2563EB',
+        opacity: highlighted ? 0.92 : 0.7,
+        weight: highlighted ? 3.5 : 2.5,
+        dashArray: highlighted ? '8 7' : '5 7',
+        lineCap: 'round',
+        interactive: false,
+        className: 'osm-dispatch-line',
+      }
+    ).addTo(map);
     return () => {
-      polyline.setMap(null);
-      lineRef.current = null;
+      line.remove();
     };
   }, [map, from.lat, from.lng, to.lat, to.lng, highlighted]);
 
@@ -207,57 +150,36 @@ interface RouteCandidatePolylineProps {
   onSelect?: () => void;
 }
 
-export function RouteCandidatePolyline({
-  points,
-  color,
-  selected,
-  dashed = false,
-  onSelect,
-}: RouteCandidatePolylineProps) {
+export function RouteCandidatePolyline({ points, color, selected, dashed = false, onSelect }: RouteCandidatePolylineProps) {
   const map = useMap();
-  const lineRef = useRef<google.maps.Polyline | null>(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
   useEffect(() => {
-    if (!map || typeof google === 'undefined' || !google.maps?.Polyline || points.length < 2) {
-      return;
+    if (!map || points.length < 2) return;
+    const latlngs = points.map((p) => [p.lat, p.lng] as [number, number]);
+    const group = L.layerGroup();
+    // White casing under the selected route keeps it readable over any tile.
+    if (selected && !dashed) {
+      L.polyline(latlngs, { color: '#FFFFFF', weight: 9, opacity: 0.9, interactive: false, lineCap: 'round', lineJoin: 'round' }).addTo(group);
     }
-
-    const polyline = new google.maps.Polyline({
-      map,
-      path: points.map((p) => ({ lat: p.lat, lng: p.lng })),
-      strokeColor: color,
-      strokeOpacity: dashed ? 0 : selected ? 0.94 : 0.42,
-      strokeWeight: selected ? 5 : 3,
-      icons: dashed
-        ? [
-            {
-              icon: {
-                path: 'M 0,-1 0,1',
-                strokeOpacity: selected ? 0.9 : 0.48,
-                scale: selected ? 3.5 : 2.5,
-              },
-              offset: '0',
-              repeat: '12px',
-            },
-          ]
-        : undefined,
-      clickable: Boolean(onSelectRef.current),
-      geodesic: true,
-      zIndex: selected ? 14 : 6,
-    });
-
-    const listener = polyline.addListener('click', () => {
+    const line = L.polyline(latlngs, {
+      color,
+      opacity: selected ? 0.95 : 0.5,
+      weight: selected ? 5 : 3.5,
+      dashArray: dashed ? '6 9' : undefined,
+      lineCap: 'round',
+      lineJoin: 'round',
+      interactive: Boolean(onSelectRef.current),
+    }).addTo(group);
+    line.on('click', (e) => {
+      L.DomEvent.stop(e);
       onSelectRef.current?.();
     });
-
-    lineRef.current = polyline;
-
+    group.addTo(map);
+    if (selected) line.bringToFront();
     return () => {
-      listener.remove();
-      polyline.setMap(null);
-      lineRef.current = null;
+      group.remove();
     };
   }, [map, points, color, selected, dashed]);
 
@@ -270,19 +192,19 @@ interface MapViewportControllerProps {
   triggerKey: string;
 }
 
-export function MapViewportController({
-  center,
-  zoom,
-  triggerKey,
-}: MapViewportControllerProps) {
+export function MapViewportController({ center, zoom, triggerKey }: MapViewportControllerProps) {
   const map = useMap();
   const lastKeyRef = useRef<string>('');
 
   useEffect(() => {
     if (!map || lastKeyRef.current === triggerKey) return;
+    const first = lastKeyRef.current === '';
     lastKeyRef.current = triggerKey;
-    map.panTo({ lat: center.lat, lng: center.lng });
-    map.setZoom(zoom);
+    if (first) {
+      map.setView([center.lat, center.lng], zoom, { animate: false });
+    } else {
+      flyMapTo(map, center, zoom);
+    }
   }, [map, center.lat, center.lng, zoom, triggerKey]);
 
   return null;
@@ -293,36 +215,22 @@ interface UserGpsAccuracyCircleProps {
   accuracyMeters: number;
 }
 
-export function UserGpsAccuracyCircle({
-  center,
-  accuracyMeters,
-}: UserGpsAccuracyCircleProps) {
+export function UserGpsAccuracyCircle({ center, accuracyMeters }: UserGpsAccuracyCircleProps) {
   const map = useMap();
-  const circleRef = useRef<google.maps.Circle | null>(null);
 
   useEffect(() => {
-    if (!map || typeof google === 'undefined' || !google.maps?.Circle) {
-      return;
-    }
-
-    const radius = Math.max(25, Math.min(2500, accuracyMeters));
-    const circle = new google.maps.Circle({
-      map,
-      center: { lat: center.lat, lng: center.lng },
-      radius,
-      strokeColor: '#1D4ED8',
-      strokeOpacity: 0.45,
-      strokeWeight: 1.5,
+    if (!map) return;
+    const circle = L.circle([center.lat, center.lng], {
+      radius: Math.max(25, Math.min(2500, accuracyMeters)),
+      color: '#1D4ED8',
+      opacity: 0.45,
+      weight: 1.5,
       fillColor: '#3B82F6',
       fillOpacity: 0.14,
-      clickable: false,
-      zIndex: 8,
-    });
-    circleRef.current = circle;
-
+      interactive: false,
+    }).addTo(map);
     return () => {
-      circle.setMap(null);
-      circleRef.current = null;
+      circle.remove();
     };
   }, [map, center.lat, center.lng, accuracyMeters]);
 
@@ -334,22 +242,20 @@ interface RouteFitBoundsControllerProps {
   triggerKey: string;
 }
 
-export function RouteFitBoundsController({
-  points,
-  triggerKey,
-}: RouteFitBoundsControllerProps) {
+export function RouteFitBoundsController({ points, triggerKey }: RouteFitBoundsControllerProps) {
   const map = useMap();
   const lastKeyRef = useRef('');
 
   useEffect(() => {
     if (!map || points.length < 2 || lastKeyRef.current === triggerKey) return;
-    if (typeof google === 'undefined' || !google.maps?.LatLngBounds) return;
     lastKeyRef.current = triggerKey;
-    const bounds = new google.maps.LatLngBounds();
-    for (const pt of points) {
-      bounds.extend({ lat: pt.lat, lng: pt.lng });
-    }
-    map.fitBounds(bounds, { top: 64, right: 64, bottom: 72, left: 64 });
+    const bounds = L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number]));
+    map.flyToBounds(bounds, {
+      paddingTopLeft: [64, 64],
+      paddingBottomRight: [64, 72],
+      duration: 0.8,
+      animate: !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    });
   }, [map, points, triggerKey]);
 
   return null;
@@ -378,9 +284,9 @@ export function MapZoomControls({
 
   const handleZoom = (delta: number) => {
     if (!map) return;
-    const current = map.getZoom() ?? 11;
+    const current = Math.round(map.getZoom() ?? 11);
     const next = Math.min(18, Math.max(minZoom, current + delta));
-    map.setZoom(next);
+    map.setZoom(next, { animate: true });
   };
 
   return (
